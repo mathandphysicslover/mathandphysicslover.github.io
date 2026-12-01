@@ -24,34 +24,41 @@
   <nav class="toc"><b>目次</b><ol>
     <li><a href="#sim">シミュレーション</a></li>
     <li><a href="#lorentz">ローレンツ力</a></li>
-    <li><a href="#circle">磁場だけのとき：円運動</a></li>
+    <li><a href="#circle">磁場だけのとき：円運動とらせん運動</a></li>
     <li><a href="#drift">電場を加えると：E×Bドリフト</a></li>
     <li><a href="#apps">どこで役立つ？</a></li>
   </ol></nav>
 
   <div class="sim" id="sim">
-    <canvas id="cv" width="720" height="400"></canvas>
-    <div class="legend"><i style="background:#dc2626"></i>正電荷<i style="background:#2563eb"></i>負電荷　⊙：磁場（紙面の裏から表へ）　↑：電場</div>
+    <div id="view3d" style="position:relative;width:100%;aspect-ratio:4/3;max-height:70vh;border-radius:8px;overflow:hidden;background:#f4f6f9;touch-action:none">
+      <div id="nogl" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;color:var(--sub);font-size:.9rem;padding:20px;text-align:center">3D表示を読み込めませんでした。ページを再読み込みしてください。</div>
+    </div>
+    <div class="legend"><i style="background:#dc2626"></i>正電荷<i style="background:#2563eb"></i>負電荷<i style="background:#9333ea"></i>磁場 $\vec B$（上向き）<i style="background:#ea7a17"></i>電場 $\vec E$<br>1本指ドラッグで回転・2本指でズーム／移動（PCはホイールと右ドラッグ）</div>
     <div class="controls">
       <div><label>磁場 $B$：<b id="BV"></b></label><input id="B" type="range" min="0.3" max="2" step="0.05" value="1"></div>
-      <div><label>電場 $E$：<b id="EV"></b></label><input id="E" type="range" min="0" max="1.5" step="0.05" value="0"></div>
-      <div><label>初速 $v_0$（右向き）：<b id="vV"></b></label><input id="v" type="range" min="0" max="2" step="0.05" value="1"></div>
+      <div><label>電場 $E$（$B$ と垂直）：<b id="EV"></b></label><input id="E" type="range" min="0" max="1.5" step="0.05" value="0"></div>
+      <div><label>磁場に垂直な初速 $v_\perp$：<b id="vV"></b></label><input id="v" type="range" min="0" max="2" step="0.05" value="1"></div>
+      <div><label>磁場に平行な初速 $v_\parallel$：<b id="vzV"></b></label><input id="vz" type="range" min="0" max="1" step="0.05" value="0.3"></div>
       <div><label>粒子</label>
         <div class="seg" id="q"><button data-q="p" class="on">正</button><button data-q="n">負</button><button data-q="both">両方</button></div></div>
+      <div><label>視点</label>
+        <div class="seg" id="cam"><button data-c="free" class="on">自由</button><button data-c="top">真上から</button><button data-c="side">真横から</button></div></div>
     </div>
-    <div class="btns"><button id="play" class="primary">一時停止</button><button id="reset">リセット</button></div>
+    <div class="btns"><button id="play" class="primary">一時停止</button><button id="reset">リセット</button><label style="font-size:.88rem;color:var(--sub);align-self:center"><input type="checkbox" id="follow" checked> ドリフトについていく</label></div>
     <div class="readout">
-      <div><b id="rR"></b><span>半径 $mv_0/qB$</span></div>
+      <div><b id="rR"></b><span>半径 $mv_\perp/qB$</span></div>
       <div><b id="rT"></b><span>周期 $2\pi m/qB$</span></div>
+      <div><b id="rP"></b><span>らせんのピッチ</span></div>
       <div><b id="rD"></b><span>ドリフト速度 $E/B$</span></div>
     </div>
     <p style="font-size:.8rem;color:var(--sub);margin:8px 0 0">※ 簡単のため質量 $m=1$、電荷 $|q|=1$ の単位系で計算しています。</p>
   </div>
 
   <div class="try"><b>やってみよう</b><ul>
-    <li>電場0で、初速を変えても周期が変わらないことを確かめる。</li>
+    <li>$v_\parallel$ を0にして「真上から」見ると、おなじみの円運動。そこから $v_\parallel$ を増やすと、らせんが伸びていく。</li>
+    <li>電場0で、$v_\perp$ を変えても周期が変わらないことを確かめる。</li>
     <li>電場を加えて、粒子がどちらに進むか観察する。「両方」にすると？</li>
-    <li>初速0・電場ありにすると、軌跡はどんな形になる？</li>
+    <li>$v_\perp=0$・電場ありにすると、軌跡はどんな形になる？</li>
   </ul></div>
 
   <h2 id="lorentz">ローレンツ力</h2>
@@ -59,16 +66,20 @@
   $$ \vec F = q\left(\vec E + \vec v\times\vec B\right) $$
   <p>です。磁場からの力 $q\vec v\times\vec B$ は常に速度と垂直なので、<strong>仕事をしません</strong>。磁場は粒子の向きを変えるだけで、速さは変えられないのです。</p>
 
-  <h2 id="circle">磁場だけのとき：円運動</h2>
+  <h2 id="circle">磁場だけのとき：円運動とらせん運動</h2>
   <p>速度と垂直な一定の大きさの力は、円運動の向心力になります。$qvB = mv^2/r$ より</p>
   $$ r = \frac{mv}{qB},\qquad T = \frac{2\pi r}{v} = \frac{2\pi m}{qB} $$
   <p>注目すべきは、<strong>周期 $T$ が速さ $v$ によらない</strong>ことです。速い粒子は大きな円を、遅い粒子は小さな円を、同じ時間で1周します。この運動を<strong>サイクロトロン運動</strong>、角振動数 $\omega_c = qB/m$ を<strong>サイクロトロン角振動数</strong>といいます。</p>
-  <div class="note"><b>💡 向きの確認</b>正電荷で、$\vec B$ が紙面の裏から表向き、速度が右向きなら、$\vec v\times\vec B$ は下向き。だから正電荷は時計回りに回ります。負電荷は力が逆向きなので反時計回りです。</div>
+  <div class="note"><b>💡 向きの確認</b>$\vec B$ が上向きのとき、<strong>上から見下ろす</strong>と正電荷は時計回り、負電荷は反時計回りに回ります。シミュレーションの「真上から」で確かめてみてください。</div>
+  <h3>磁場に平行な速度があると：らせん運動</h3>
+  <p>ローレンツ力 $q\vec v\times\vec B$ は $\vec B$ と垂直なので、<strong>磁場に平行な速度成分 $v_\parallel$ は何の影響も受けません</strong>。つまり粒子は、磁場と垂直な面内で円運動しながら、磁場の向きには等速で進みます。合わせると<strong>らせん</strong>になります。1周する間に進む距離（ピッチ）は</p>
+  $$ p = v_\parallel T = \frac{2\pi m v_\parallel}{qB} $$
+  <p>オーロラは、太陽からやってきた荷電粒子が地球の磁力線に巻きつくようにらせん運動しながら、極地方の上空に降りてくることで起こります。</p>
 
   <div class="ad">広告スペース</div>
 
   <h2 id="drift">電場を加えると：E×Bドリフト</h2>
-  <p>上向きの電場を加えると、正電荷は上に引っ張られて加速し、円が大きくなります。下に戻るときは減速し、円が小さくなります。この差が積み重なって、粒子は<strong>横向きに少しずつずれていきます</strong>。これを<strong>ドリフト</strong>といいます。</p>
+  <p>磁場と垂直な向きに電場を加えると、正電荷は電場の向きに引っ張られて加速し、円が大きくなります。逆向きに戻るときは減速し、円が小さくなります。この差が積み重なって、粒子は<strong>横向きに少しずつずれていきます</strong>。これを<strong>ドリフト</strong>といいます。</p>
   <p>ずれる速度は、次のように考えると一発で求まります。速度 $\vec v_d$ で動く観測者から見て、電場がちょうど打ち消されればよいので</p>
   $$ \vec E + \vec v_d\times\vec B = 0 \quad\Longrightarrow\quad \vec v_d = \frac{\vec E\times\vec B}{B^2},\qquad |\vec v_d| = \frac{E}{B} $$
   <p>この式には<strong>電荷 $q$ も質量 $m$ も入っていません</strong>。だから正電荷も負電荷も、重い粒子も軽い粒子も、<strong>みんな同じ向き・同じ速さでドリフト</strong>します。シミュレーションで「両方」を選ぶと、回る向きは逆なのに、同じ方向へ流れていくのがわかります。</p>
@@ -98,75 +109,139 @@
 
 <footer class="site-footer">© 2026 物理であそぶ<br><a href="about.html">このサイトについて</a><a href="privacy.html">プライバシーポリシー・免責事項</a></footer>
 
-<script>
-(() => {
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
 const $ = id => document.getElementById(id);
-const cv = $('cv'), c = cv.getContext('2d');
-let B, E, v0, which = 'p', running = true, parts = [], scale, camX = 0, simT = 0;
+const box = $('view3d');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+} catch (e) { $('nogl').style.display = 'flex'; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+box.appendChild(renderer.domElement);
+renderer.domElement.style.display = 'block';
 
-function reset() {
-  B = +$('B').value; E = +$('E').value; v0 = +$('v').value;
-  $('BV').textContent = B.toFixed(2);
-  $('EV').textContent = E.toFixed(2);
-  $('vV').textContent = v0.toFixed(2);
-  $('rR').textContent = (v0 / B).toFixed(2);
-  $('rT').textContent = (2 * Math.PI / B).toFixed(2);
-  $('rD').textContent = (E / B).toFixed(2);
-  const qs = which === 'both' ? [1, -1] : [which === 'p' ? 1 : -1];
-  parts = qs.map(q => ({ q, x: 0, y: 0, vx: v0, vy: 0, trail: [[0, 0]] }));
-  // 画面に収まるように縮尺を決める（円の直径＋サイクロイドの振れ幅）
-  const size = 2 * (v0 / B) + 2 * (E / (B * B)) + 0.5;
-  scale = Math.min(140, (cv.height * 0.8) / size);
-  camX = 0; simT = 0;
-  if (!running) draw();
-}
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf4f6f9);
+const camera = new THREE.PerspectiveCamera(45, 1.6, 0.05, 500);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.1;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 2.2));
+const dl = new THREE.DirectionalLight(0xffffff, 1.2); dl.position.set(3, 6, 4); scene.add(dl);
 
-// Boris 法（m=1）で1ステップ
-function push(p, dt) {
-  const qm = p.q;
-  let vx = p.vx, vy = p.vy + qm * E * dt / 2;   // 半分電場で加速
-  const t = qm * B * dt / 2, s = 2 * t / (1 + t * t);
-  // v' = v- + v- × t（t は z 方向）
-  const px = vx + vy * t, py = vy - vx * t;
-  vx = vx + py * s; vy = vy - px * s;
-  vy += qm * E * dt / 2;                          // 残り半分
-  p.vx = vx; p.vy = vy;
-  p.x += vx * dt; p.y += vy * dt;
-}
+// 物理座標 (x, y, z) → three.js 座標 (x, z, -y)。磁場 B は物理の z（画面の上）向き、電場 E は物理の y 向き
+const T = (x, y, z, out = new THREE.Vector3()) => out.set(x, z, -y);
 
-function draw() {
-  const W = cv.width, H = cv.height, cy = H / 2;
-  c.clearRect(0, 0, W, H);
-  const X = x => W * 0.3 + (x - camX) * scale, Y = y => cy - y * scale;
-  // 磁場記号（カメラと一緒に流れる）
-  const step = 48, off = ((-camX * scale) % step + step) % step;
-  c.fillStyle = 'rgba(147,51,234,.18)'; c.strokeStyle = 'rgba(147,51,234,.25)'; c.lineWidth = 1.2;
-  for (let gx = off - step; gx < W + step; gx += step) for (let gy = step / 2; gy < H; gy += step) {
-    c.beginPath(); c.arc(gx, gy, 6, 0, 2 * Math.PI); c.stroke();
-    c.beginPath(); c.arc(gx, gy, 1.8, 0, 2 * Math.PI); c.fill();
+let B, E, vp, vz, which = 'p', running = true, parts = [], simT = 0, size = 3;
+let grid, bArrows, eArrows, spacing = 1;
+const MAX = 6000;
+
+function clearGroup(g) { if (!g) return; scene.remove(g); g.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); }
+
+function buildField() {
+  clearGroup(grid); clearGroup(bArrows); clearGroup(eArrows);
+  spacing = Math.max(0.8, size / 2.2);
+  const n = 4;
+  grid = new THREE.GridHelper(spacing * n * 2 * 2, n * 4, 0xc9ced8, 0xe1e4ea);
+  scene.add(grid);
+  bArrows = new THREE.Group();
+  for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+    if ((i + j) % 2) continue;
+    const a = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(i * spacing, -spacing * 0.2, j * spacing), spacing * 1.1, 0x9333ea, spacing * 0.22, spacing * 0.12);
+    a.line.material.transparent = true; a.line.material.opacity = 0.35;
+    a.cone.material.transparent = true; a.cone.material.opacity = 0.35;
+    bArrows.add(a);
   }
-  // 電場の矢印
+  scene.add(bArrows);
+  eArrows = new THREE.Group();
   if (E > 0) {
-    c.strokeStyle = 'rgba(234,122,23,.5)'; c.fillStyle = 'rgba(234,122,23,.6)'; c.lineWidth = 2;
-    const len = 14 + 20 * E / 1.5;
-    for (let gx = off - step + 24; gx < W + step; gx += step * 2) for (let gy = step; gy < H; gy += step * 2) {
-      c.beginPath(); c.moveTo(gx, gy + len / 2); c.lineTo(gx, gy - len / 2); c.stroke();
-      c.beginPath(); c.moveTo(gx, gy - len / 2 - 6); c.lineTo(gx - 5, gy - len / 2 + 2); c.lineTo(gx + 5, gy - len / 2 + 2); c.fill();
+    const len = spacing * (0.4 + 0.6 * E / 1.5);
+    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+      if ((i + j) % 2 === 0) continue;
+      const a = new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), new THREE.Vector3(i * spacing, 0.02, j * spacing + len / 2), len, 0xea7a17, spacing * 0.18, spacing * 0.1);
+      a.line.material.transparent = true; a.line.material.opacity = 0.55;
+      bArrows.add(a);
     }
   }
-  // 軌跡と粒子
-  for (const p of parts) {
-    const col = p.q > 0 ? '#dc2626' : '#2563eb';
-    c.strokeStyle = col; c.lineWidth = 2; c.beginPath();
-    p.trail.forEach((q, i) => i ? c.lineTo(X(q[0]), Y(q[1])) : c.moveTo(X(q[0]), Y(q[1])));
-    c.stroke();
-    c.fillStyle = col; c.beginPath(); c.arc(X(p.x), Y(p.y), 8, 0, 2 * Math.PI); c.fill();
-    c.fillStyle = '#fff'; c.font = 'bold 12px system-ui'; c.textAlign = 'center';
-    c.fillText(p.q > 0 ? '+' : '−', X(p.x), Y(p.y) + 4); c.textAlign = 'left';
-  }
-  c.fillStyle = '#5b6475'; c.font = '14px system-ui';
-  c.fillText('t = ' + simT.toFixed(1), 12, 22);
 }
+
+function makeParticle(q) {
+  const col = q > 0 ? 0xdc2626 : 0x2563eb;
+  const r = Math.max(0.06, size * 0.035);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 }));
+  const pos = new Float32Array(MAX * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setDrawRange(0, 0);
+  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: col }));
+  scene.add(mesh, line);
+  return { q, x: 0, y: 0, z: 0, vx: vp, vy: 0, vz, mesh, line, pos, n: 0 };
+}
+
+function reset() {
+  B = +$('B').value; E = +$('E').value; vp = +$('v').value; vz = +$('vz').value;
+  $('BV').textContent = B.toFixed(2);
+  $('EV').textContent = E.toFixed(2);
+  $('vV').textContent = vp.toFixed(2);
+  $('vzV').textContent = vz.toFixed(2);
+  const Tc = 2 * Math.PI / B;
+  $('rR').textContent = (vp / B).toFixed(2);
+  $('rT').textContent = Tc.toFixed(2);
+  $('rP').textContent = (vz * Tc).toFixed(2);
+  $('rD').textContent = (E / B).toFixed(2);
+  for (const p of parts) { scene.remove(p.mesh, p.line); p.mesh.geometry.dispose(); p.line.geometry.dispose(); }
+  size = Math.max(1, vp / B + E / (B * B) + 0.3);
+  buildField();
+  const qs = which === 'both' ? [1, -1] : [which === 'p' ? 1 : -1];
+  parts = qs.map(makeParticle);
+  simT = 0;
+  setView($('cam').querySelector('.on').dataset.c);
+}
+
+function setView(c) {
+  const d = size * 3.3;
+  controls.target.set(0, size * 0.3, 0);
+  const t = controls.target;
+  if (c === 'top') camera.position.set(t.x, t.y + d * 1.2, t.z + 0.001);
+  else if (c === 'side') camera.position.set(t.x, t.y + d * 0.05, t.z + d * 1.2);
+  else camera.position.set(t.x + d * 0.75, t.y + d * 0.55, t.z + d * 0.85);
+  controls.update();
+}
+
+// Boris 法（m=1、B は z 向き、E は y 向き）
+function push(p, dt) {
+  const qm = p.q, h = qm * dt / 2;
+  let vx = p.vx, vy = p.vy + h * E, vz2 = p.vz;
+  const t = qm * B * dt / 2, s = 2 * t / (1 + t * t);
+  const px = vx + vy * t, py = vy - vx * t;
+  vx = vx + py * s; vy = vy - px * s;
+  vy += h * E;
+  p.vx = vx; p.vy = vy; p.vz = vz2;
+  p.x += vx * dt; p.y += vy * dt; p.z += vz2 * dt;
+}
+
+const tmp = new THREE.Vector3();
+function record(p) {
+  if (p.n >= MAX) { p.pos.copyWithin(0, (MAX / 2) * 3); p.n = MAX / 2; }
+  T(p.x, p.y, p.z, tmp);
+  p.pos[p.n * 3] = tmp.x; p.pos[p.n * 3 + 1] = tmp.y; p.pos[p.n * 3 + 2] = tmp.z;
+  p.n++;
+  p.line.geometry.setDrawRange(0, p.n);
+  p.line.geometry.attributes.position.needsUpdate = true;
+  p.mesh.position.copy(tmp);
+}
+
+function resize() {
+  const w = box.clientWidth, h = box.clientHeight;
+  renderer.setSize(w, h, false);
+  renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(box);
 
 let last = null;
 function loop(now) {
@@ -176,30 +251,41 @@ function loop(now) {
     const rate = 2.5, n = 20, dt = el * rate / n;
     for (let i = 0; i < n; i++) parts.forEach(p => push(p, dt));
     simT += el * rate;
-    for (const p of parts) {
-      p.trail.push([p.x, p.y]);
-      if (p.trail.length > 1500) p.trail.shift();
+    parts.forEach(record);
+    if ($('follow').checked) {
+      // 案内中心（ドリフト速度 E/B と平行速度 v∥ で動く）についていく
+      const dx = (E / B) * el * rate, dy = vz * el * rate;
+      camera.position.x += dx; controls.target.x += dx;
+      camera.position.y += dy; controls.target.y += dy;
     }
-    // ドリフトについていくカメラ（案内中心の速度 E/B で移動）
-    camX += (E / B) * el * rate;
   }
-  draw();
+  // 磁場の矢印と格子は視点の近くに並べ直す（無限に広がる場のように見せる）
+  const gx = Math.round(controls.target.x / (spacing * 2)) * spacing * 2;
+  const gz = Math.round(controls.target.z / (spacing * 2)) * spacing * 2;
+  const gy = Math.round(controls.target.y / (spacing * 2)) * spacing * 2;
+  grid.position.set(gx, 0, gz);
+  bArrows.position.set(gx, gy, gz);
+  controls.update();
+  renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }
 
-['B', 'E', 'v'].forEach(id => $(id).addEventListener('input', reset));
-$('q').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  which = b.dataset.q;
-  [...$('q').children].forEach(x => x.classList.toggle('on', x === b));
-  reset();
-});
+['B', 'E', 'v', 'vz'].forEach(id => $(id).addEventListener('input', reset));
+function seg(id, fn) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    [...$(id).children].forEach(x => x.classList.toggle('on', x === b));
+    fn(b);
+  });
+}
+seg('q', b => { which = b.dataset.q; reset(); });
+seg('cam', b => setView(b.dataset.c));
 $('reset').onclick = reset;
 $('play').onclick = () => { running = !running; $('play').textContent = running ? '一時停止' : '再生'; };
 
+resize();
 reset();
 requestAnimationFrame(loop);
-})();
 </script>
 </body>
 </html>
