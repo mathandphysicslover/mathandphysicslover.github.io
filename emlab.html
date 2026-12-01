@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>電磁場ラボ：電荷を揺らすと電磁波が生まれる3Dシミュレーション | 物理であそぶ</title>
+<meta name="description" content="動く電荷がつくる電場・磁場を、マクスウェル方程式の厳密解（リエナール＝ヴィーヒェルト場）から3Dで表示。アンテナ、円運動、制動放射、高速の電荷などを、つかんで動かして観察できます。大学の電磁気学向け。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070b16;--panel:#0c1322;--line:#1d2742;--ink:#e9edf7;--mute:#97a3bf;--e:#ffb020;--b:#3fd8ff;--pos:#ff4d5e;--neg:#4f8dff;--acc:#ff6ad5}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:calc(100dvh - 50px)}
+.stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#101a33 0%,var(--bg) 70%)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.title{position:absolute;left:16px;top:12px;pointer-events:none}
+.title h1{margin:0;font-size:clamp(20px,2.4vw,30px);line-height:1.1;font-weight:900}
+.title p{margin:4px 0 0;font-size:13px;color:var(--mute)}
+.readout{position:absolute;right:14px;top:12px;text-align:right;font-size:13px;color:var(--mute);pointer-events:none;font-variant-numeric:tabular-nums}
+.readout b{color:var(--ink);font-size:18px}
+.legend{position:absolute;left:14px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);pointer-events:none;max-width:calc(100% - 28px)}
+.legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px}
+.hint{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);background:#0c1322d9;border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;pointer-events:none;transition:opacity .6s;text-align:center;width:max-content;max-width:86%}
+.hint.off{opacity:0}
+.panel{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:18px 18px 40px}
+.panel h2{font-size:13px;color:var(--mute);font-weight:700;margin:20px 0 8px}
+.panel h2:first-child{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;color:var(--ink);background:#141d33;border:1px solid #26324f;border-radius:10px;min-height:44px;padding:8px 12px;cursor:pointer;font-size:14px}
+button:hover{border-color:#3a4a72}
+button:focus-visible,input:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+button[aria-pressed=true]{background:#24324f;border-color:var(--b);color:#fff}
+.chips.preset button[aria-pressed=true]{background:var(--e);border-color:var(--e);color:#1a1000;font-weight:700}
+.explain{background:#0a101d;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px}
+.explain h3{margin:0 0 4px;font-size:17px}
+.explain p{margin:0;font-size:15px;color:#cdd5e8}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.2em;align-items:center;gap:10px;margin:6px 0}
+.sl label{font-size:14px}
+.sl output{font-size:14px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--e);background:transparent}
+input:disabled{opacity:.35}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+details{margin-top:22px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:700;min-height:32px}
+details p,details li{font-size:14px;color:#c4cce0}
+.eq{font-family:"Times New Roman",serif;font-style:italic;font-size:16px;background:#0a101d;border-radius:8px;padding:8px 10px;overflow-x:auto;white-space:nowrap;color:#fff}
+@media(max-width:900px){
+ .app{display:block;height:auto}
+ .stage{height:64svh;min-height:380px}
+ .panel{border-left:0;border-top:1px solid var(--line)}
+}
+@media(max-width:600px){.title p{display:none}.readout div+div{display:none}.legend{font-size:12px;gap:4px 10px}}
+@media(prefers-reduced-motion:reduce){.hint{transition:none}}
+.article{max-width:820px;margin:0 auto;padding:28px 20px 10px}
+.article h2{font-size:1.25rem;margin:2em 0 .5em;border-left:4px solid var(--e);padding-left:10px;line-height:1.5}
+.article p,.article li{color:#cdd5e8}
+.article a{color:var(--b)}
+.article h1{font-size:1.6rem;line-height:1.4;margin:.2em 0 .3em}
+</style>
+<style>
+.site-header{background:#fff;border-bottom:1px solid #e3e6ec;position:sticky;top:0;z-index:20;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.6}
+.site-header .in{max-width:1100px;margin:auto;padding:10px 20px;display:flex;align-items:center;gap:16px}
+.site-header .logo{font-weight:800;color:#1d2433;text-decoration:none;font-size:1.05rem;letter-spacing:.02em}
+.site-header .logo span{color:#2563eb}
+.site-header nav{margin-left:auto;display:flex;gap:16px;font-size:.9rem}
+.site-header nav a{color:#5b6475;text-decoration:none}
+.site-footer{border-top:1px solid var(--line);margin-top:40px;padding:28px 20px;text-align:center;color:var(--mute);font-size:.82rem;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+.site-footer a{color:var(--mute);margin:0 8px}
+.crumb{font-size:.82rem;color:var(--mute);margin-bottom:6px}.crumb a{color:var(--mute)}
+.stags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.stag{display:inline-block;font-size:.75rem;padding:1px 10px;border-radius:999px;background:#141d33;color:var(--mute)}
+.stag.main{background:#2a2440;color:#ffb020}
+.ad{border:1px dashed var(--line);color:#9aa1ad;text-align:center;padding:22px;font-size:.78rem;margin:30px 0;border-radius:8px}
+.related h2{margin-top:36px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:14px 0}
+.card{display:block;background:#0c1322;border:1px solid var(--line);border-radius:12px;padding:14px 16px;color:inherit;text-decoration:none}
+.card:hover{border-color:#2563eb}
+.card h3{font-size:1.02rem;margin:.3em 0 .2em;line-height:1.5}
+.card p{margin:0;color:var(--mute);font-size:.88rem;line-height:1.6}
+@media(max-width:560px){.site-header nav{gap:12px;font-size:.82rem}}
+</style>
+</head><body>
+<header class="site-header"><div class="in"><a class="logo" href="./">物理で<span>あそぶ</span></a><nav><a href="./#list">教材一覧</a><a href="about.html">このサイトについて</a></nav></div></header>
+<div class="app">
+ <div class="stage" id="stage">
+  <canvas id="cv"></canvas>
+  <div class="title"><h1>電磁場ラボ</h1><p>マクスウェル方程式の厳密解を、光の遅れ込みで3D表示</p></div>
+  <div class="readout" id="readout"></div>
+  <div class="legend"><span><i style="background:var(--e)"></i>電場 E</span><span><i style="background:var(--b)"></i>磁場 B</span><span><i style="background:#fff"></i>電気力線</span><span><i style="background:linear-gradient(90deg,#4b1a8a,#ff6e3c,#ffe696)"></i>放射の強さ</span></div>
+  <div class="hint" id="hint">電荷をつかんで動かす ／ 空間をドラッグで回転 ／ 2本指で拡大</div>
+ </div>
+ <aside class="panel">
+  <h2>実験を選ぶ</h2>
+  <div class="chips preset" id="presets">
+   <button data-p="free">自由に動かす</button>
+   <button data-p="antenna">アンテナ（振動）</button>
+   <button data-p="circle">円運動</button>
+   <button data-p="stop">急停止（制動放射）</button>
+   <button data-p="fast">高速の等速運動</button>
+   <button data-p="dipole">静電場（双極子）</button>
+  </div>
+  <div class="explain"><h3 id="exT"></h3><p id="exP"></p></div>
+
+  <h2>表示</h2>
+  <div class="chips" id="toggles">
+   <button data-t="E" aria-pressed="true">電場 E</button>
+   <button data-t="B" aria-pressed="true">磁場 B</button>
+   <button data-t="L" aria-pressed="true">電気力線</button>
+   <button data-t="R" aria-pressed="false">放射成分だけ</button>
+   <button data-t="D" aria-pressed="false">立体格子</button>
+  </div>
+  <h2>床の色</h2>
+  <div class="seg" id="heat">
+   <button data-h="none">なし</button>
+   <button data-h="rad">放射の強さ</button>
+   <button data-h="field">電場の強さ</button>
+  </div>
+
+  <h2>パラメータ</h2>
+  <div class="sl"><label for="sc">光速 c</label><input type="range" id="sc" min="1.5" max="10" step="0.1" value="4"><output id="oc"></output></div>
+  <div class="sl"><label for="sf">振動数 f</label><input type="range" id="sf" min="0.2" max="1.2" step="0.05" value="0.5"><output id="of"></output></div>
+  <div class="sl"><label for="st">時間の速さ</label><input type="range" id="st" min="0.1" max="1.5" step="0.05" value="1"><output id="ot"></output></div>
+  <div class="sl"><label for="sy">選択電荷の高さ</label><input type="range" id="sy" min="-4" max="4" step="0.1" value="0"><output id="oy"></output></div>
+
+  <h2>電荷</h2>
+  <div class="chips">
+   <button id="addP"><span class="pos">＋</span> 正電荷を追加</button>
+   <button id="addN"><span class="neg">−</span> 負電荷を追加</button>
+   <button id="del">選択を削除</button>
+   <button id="pause" aria-pressed="false">一時停止</button>
+   <button id="reset">やり直す</button>
+  </div>
+
+  <details>
+   <summary>計算の中身</summary>
+   <p>点電荷が任意に動くときのマクスウェル方程式の厳密解（リエナール＝ヴィーヒェルト場）を、画面の各点ごとに計算しています。ガウス単位系、電荷 q = ±1、長さの単位は床のマス目1つ分、光速 c は自由に変えられます。</p>
+   <p>点 <i>r</i> での時刻 <i>t</i> の場は、次を満たす「遅延時刻」<i>t</i><sub>r</sub> の電荷の状態で決まります。</p>
+   <div class="eq">c (t − t<sub>r</sub>) = | r − r<sub>q</sub>(t<sub>r</sub>) |</div>
+   <div class="eq" style="margin-top:6px">E = q (n − β)(1 − β²) / (κ³R²) &nbsp;+&nbsp; q n × [(n − β) × β̇] / (c κ³ R),&nbsp; B = n × E</div>
+   <p>β = v/c、κ = 1 − n·β。第1項は速度場（1/R² で減るクーロン場の仲間）、第2項が加速度場＝放射で、1/R でしか減らないので遠くまで届きます。「放射成分だけ」はこの第2項だけを矢印で表示します。</p>
+   <ul>
+    <li>ガウスの法則：力線は＋から湧き出し−に吸い込まれる。</li>
+    <li>ファラデー則とアンペール＝マクスウェル則：変化する E が B を、変化する B が E を生み、両者が直交したまま光速で進む＝電磁波。</li>
+    <li>遠方では E ⊥ B ⊥ 進行方向。エネルギーの流れ（ポインティング・ベクトル）は E × B の向き。</li>
+   </ul>
+  </details>
+ </aside>
+</div>
+<article class="article">
+ <div class="crumb"><a href="./">トップ</a> › 電磁気</div>
+ <h1>電磁場ラボ：電荷を揺らすと電磁波が生まれる</h1>
+ <div class="stags"><span class="stag main">電磁気</span><span class="stag">大学1〜2年</span><span class="stag">電磁波</span><span class="stag">相対論</span></div>
+ <p>止まっている電荷のまわりにはクーロン場があるだけです。ところが電荷を<strong>加速</strong>させると、電場の「しわ」が光速で外へ広がっていきます。これが電波や光、X線の正体です。このページでは、点電荷が自由に動くときのマクスウェル方程式の厳密解を画面の各点で計算し、その様子を3Dで表示しています。</p>
+ <h2>遊び方</h2>
+ <ul>
+  <li><strong>アンテナ</strong>：電荷を往復させて、振動方向と垂直に電波が強く出る様子（sin²θ の放射パターン）を見る。</li>
+  <li><strong>急停止</strong>：等速では放射せず、急に動き出す・止まる瞬間だけ殻状のパルスが出ることを確かめる。</li>
+  <li><strong>光速 c を小さく</strong>：場の変化が遠くへ伝わるまでの「遅れ」がはっきり見える。</li>
+  <li><strong>自由に動かす</strong>：赤い電荷を指でつかんで素早く振ると、自分で電波を出せます。</li>
+ </ul>
+ <div class="ad">広告スペース</div>
+ <h2>ポイント：遠くの矢印は「過去」を見ている</h2>
+ <p>ある点の電場は、電荷の「今」の位置ではなく、光がその点まで届くのにかかった時間だけ<strong>前の</strong>位置と速度・加速度で決まります（遅延時刻）。速度だけで決まる部分は距離の2乗で弱まりますが、加速度で決まる部分（放射場）は距離に反比例してしか弱まらないので、遠くまで届きます。詳しい式は右の操作盤（スマホでは下）の「計算の中身」にあります。</p>
+ <p>一様な磁場の中を動く荷電粒子の運動は<a href="lorentz.html">電場と磁場の中の荷電粒子</a>で、光速が有限であることの不思議は<a href="relativity.html">光が遅い世界の新幹線</a>で体験できます。</p>
+ <section class="related"><h2>関連する教材</h2><div class="cards"><a class="card" href="lorentz.html"><span class="stag ">電磁気</span><h3>電場と磁場の中の荷電粒子</h3><p>円運動・らせん運動・E×Bドリフトを3Dで。</p></a><a class="card" href="relativity.html"><span class="stag ">相対論</span><h3>光が遅い世界の新幹線</h3><p>光行差とドップラー効果で車窓が変わる。</p></a><a class="card" href="interference.html"><span class="stag ">波動</span><h3>2つの波源による干渉を目で見る</h3><p>経路差と腹線・節線、ヤングの実験へ。</p></a></div></section>
+</article>
+<footer class="site-footer">© 2026 物理であそぶ<br><a href="about.html">このサイトについて</a><a href="privacy.html">プライバシーポリシー・免責事項</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const M=8192,MASK=M-1,DT=1/120,BOX=10;
+let G=0,simT=0,c=4,freq=0.5,tScale=1,paused=false;
+const charges=[];
+const rp=new Float64Array(9);
+function gk(h,k,x,y,z){const i=(k&MASK)*9,dx=x-h[i],dy=y-h[i+1],dz=z-h[i+2];return c*(G-k)*DT-Math.sqrt(dx*dx+dy*dy+dz*dz)}
+function retard(ch,x,y,z){
+ const h=ch.h,kmin=Math.max(ch.G0,G-M+1);
+ let glo=gk(h,kmin,x,y,z);
+ if(glo<=0||kmin===G){const i=(kmin&MASK)*9;for(let j=0;j<9;j++)rp[j]=h[i+j];if(kmin===ch.G0){rp[3]=rp[4]=rp[5]=rp[6]=rp[7]=rp[8]=0}return}
+ let lo=kmin,hi=G,ghi=gk(h,G,x,y,z);
+ while(hi-lo>1){const m=(lo+hi)>>1,g=gk(h,m,x,y,z);if(g>=0){lo=m;glo=g}else{hi=m;ghi=g}}
+ const f=glo/(glo-ghi),a=(lo&MASK)*9,b=(hi&MASK)*9;
+ for(let j=0;j<9;j++)rp[j]=h[a+j]+(h[b+j]-h[a+j])*f;
+}
+const F=new Float64Array(12);
+function field(x,y,z){
+ F.fill(0);
+ for(const ch of charges){
+  retard(ch,x,y,z);
+  const Rx=x-rp[0],Ry=y-rp[1],Rz=z-rp[2];const R0=Math.sqrt(Rx*Rx+Ry*Ry+Rz*Rz);if(R0<1e-6)continue;
+  const R=Math.max(R0,0.15),nx=Rx/R0,ny=Ry/R0,nz=Rz/R0;
+  const bx=rp[3]/c,by=rp[4]/c,bz=rp[5]/c,ax=rp[6],ay=rp[7],az=rp[8];
+  const k=1-(nx*bx+ny*by+nz*bz),k3=k*k*k,b2=bx*bx+by*by+bz*bz;
+  const ux=nx-bx,uy=ny-by,uz=nz-bz,cv=ch.q*(1-b2)/(k3*R*R);
+  const wx=uy*az-uz*ay,wy=uz*ax-ux*az,wz=ux*ay-uy*ax,cr=ch.q/(c*c*k3*R);
+  const erx=(ny*wz-nz*wy)*cr,ery=(nz*wx-nx*wz)*cr,erz=(nx*wy-ny*wx)*cr;
+  const ex=ux*cv+erx,ey=uy*cv+ery,ez=uz*cv+erz;
+  F[0]+=ex;F[1]+=ey;F[2]+=ez;F[3]+=erx;F[4]+=ery;F[5]+=erz;
+  F[6]+=ny*ez-nz*ey;F[7]+=nz*ex-nx*ez;F[8]+=nx*ey-ny*ex;
+  F[9]+=ny*erz-nz*ery;F[10]+=nz*erx-nx*erz;F[11]+=nx*ery-ny*erx;
+ }
+}
+function writeSample(ch){const i=(G&MASK)*9,h=ch.h;h[i]=ch.p[0];h[i+1]=ch.p[1];h[i+2]=ch.p[2];h[i+3]=ch.v[0];h[i+4]=ch.v[1];h[i+5]=ch.v[2];h[i+6]=ch.a[0];h[i+7]=ch.a[1];h[i+8]=ch.a[2]}
+const sm=u=>{u=Math.min(1,Math.max(0,u));return u*u*(3-2*u)};
+const PP={stop:{L:5,rest:1.4,tau:.08,b:.75},fast:{L:9.5,rest:.4,tau:.3,b:.9}};
+function drive(ch){
+ const p=ch.p,v=ch.v,s=ch.ps,w=2*Math.PI*freq;let nv=[0,0,0];s.t+=DT;
+ if(ch.drive==='antenna'){s.phi+=w*DT;const A=Math.min(1.4,.8*c/w);p[0]=A*Math.cos(s.phi);p[1]=ch.ty;p[2]=0;nv=[-A*w*Math.sin(s.phi),0,0]}
+ else if(ch.drive==='circle'){const ww=w*Math.min(1,s.t/1.5);s.phi+=ww*DT;const r=Math.min(2.4,.8*c/w);p[0]=r*Math.cos(s.phi);p[1]=ch.ty;p[2]=r*Math.sin(s.phi);nv=[-r*ww*Math.sin(s.phi),0,r*ww*Math.cos(s.phi)]}
+ else if(PP[ch.drive]){
+  const P=PP[ch.drive],v0=P.b*c;let vm=0;
+  if(s.state==='rest'){s.timer+=DT;if(s.timer>P.rest){s.state='acc';s.s=0;s.dir=p[0]<0?1:-1}}
+  if(s.state==='acc'){s.s+=DT;vm=v0*sm(s.s/P.tau);if(s.s>=P.tau)s.state='coast'}
+  else if(s.state==='coast'){vm=v0;if((s.dir*P.L-p[0])*s.dir<=v0*P.tau/2){s.state='dec';s.s=0}}
+  else if(s.state==='dec'){s.s+=DT;vm=v0*(1-sm(s.s/P.tau));if(s.s>=P.tau){s.state='rest';s.timer=0;vm=0}}
+  nv=[s.dir*vm,0,0];p[0]+=nv[0]*DT;p[1]=ch.ty;p[2]=0;
+ } else {
+  const om=11;for(let j=0;j<3;j++){const t=[ch.tx,ch.ty,ch.tz][j];nv[j]=v[j]+(om*om*(t-p[j])-2*om*v[j])*DT}
+  const sp=Math.hypot(...nv),vmax=.92*c;if(sp>vmax)nv=nv.map(q=>q*vmax/sp);
+  for(let j=0;j<3;j++)p[j]=Math.max(-BOX,Math.min(BOX,p[j]+nv[j]*DT));
+ }
+ for(let j=0;j<3;j++){ch.a[j]=(nv[j]-v[j])/DT;v[j]=nv[j]}
+}
+function step(){G++;simT+=DT;for(const ch of charges){drive(ch);writeSample(ch)}}
+
+const stage=document.getElementById('stage'),cv=document.getElementById('cv');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(48,1,.1,200);
+const orb={th:.75,ph:.95,r:25};
+function placeCam(){cam.position.set(orb.r*Math.sin(orb.ph)*Math.cos(orb.th),orb.r*Math.cos(orb.ph),orb.r*Math.sin(orb.ph)*Math.sin(orb.th));cam.lookAt(0,0,0)}
+const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(!orb.set){orb.set=1;if(w/h<.9)orb.r=36}});ro.observe(stage);
+const grid=new THREE.GridHelper(20,20,0x2b3a5e,0x172038);grid.position.y=-.02;scene.add(grid);
+
+const HN=76,hData=new Uint8Array(HN*HN*4),hTex=new THREE.DataTexture(hData,HN,HN,THREE.RGBAFormat);
+hTex.magFilter=hTex.minFilter=THREE.LinearFilter;
+const heat=new THREE.Mesh(new THREE.PlaneGeometry(2*BOX,2*BOX),new THREE.MeshBasicMaterial({map:hTex,transparent:true,depthWrite:false}));
+heat.rotation.x=-Math.PI/2;heat.position.y=-.01;scene.add(heat);
+const hv=new Float64Array(HN*HN),scratch=new Float64Array(HN*HN);
+const STOPS=[[0,[7,11,22]],[.25,[75,26,138]],[.5,[190,45,170]],[.75,[255,110,60]],[1,[255,230,150]]];
+function cmap(t){t=Math.min(1,Math.max(0,t));for(let i=1;i<STOPS.length;i++){if(t<=STOPS[i][0]){const[a,ca]=STOPS[i-1],[b,cb]=STOPS[i],u=(t-a)/(b-a);return[ca[0]+(cb[0]-ca[0])*u,ca[1]+(cb[1]-ca[1])*u,ca[2]+(cb[2]-ca[2])*u]}}return STOPS[4][1]}
+function pct(arr,n,q){for(let i=0;i<n;i++)scratch[i]=arr[i];const s=scratch.subarray(0,n).sort();return s[Math.min(n-1,Math.floor(q*n))]}
+let hGain=1,hLo=0,hHi=1,heatMode='rad';
+function updateHeat(){
+ heat.visible=heatMode!=='none';if(!heat.visible||!charges.length)return;
+ const rad=heatMode==='rad';
+ for(let j=0;j<HN;j++)for(let i=0;i<HN;i++){
+  const x=-BOX+(i+.5)*2*BOX/HN,z=BOX-(j+.5)*2*BOX/HN;field(x,0,z);
+  const o=rad?3:0,m=Math.sqrt(F[o]*F[o]+F[o+1]*F[o+1]+F[o+2]*F[o+2]);
+  hv[j*HN+i]=rad?m:Math.log10(m+1e-6);
+ }
+ const n=HN*HN;
+ if(rad){hGain=.85*hGain+.15*Math.max(1e-4,pct(hv,n,.985))}else{hLo=.85*hLo+.15*pct(hv,n,.05);hHi=.85*hHi+.15*pct(hv,n,.985)}
+ for(let k=0;k<n;k++){
+  const t=rad?Math.pow(hv[k]/hGain,.8):(hv[k]-hLo)/Math.max(1e-3,hHi-hLo);const col=cmap(t);
+  hData[k*4]=col[0];hData[k*4+1]=col[1];hData[k*4+2]=col[2];hData[k*4+3]=Math.min(1,Math.max(0,t)*1.5)*215;
+ }
+ hTex.needsUpdate=true;
+}
+
+const P2=[],P3=[];
+for(let i=-10;i<=10;i++)for(let k=-10;k<=10;k++)P2.push(i,0,k);
+for(let i=-4;i<=4;i++)for(let j=-2;j<=2;j++)for(let k=-4;k<=4;k++)P3.push(i*2,j*2,k*2);
+const NA=Math.max(P2.length,P3.length)/3;
+const cone=new THREE.ConeGeometry(1,1,7);cone.translate(0,.5,0);
+function mkArrows(){const m=new THREE.InstancedMesh(cone,new THREE.MeshBasicMaterial({color:0xffffff}),NA);const c0=new THREE.Color(0);for(let i=0;i<NA;i++)m.setColorAt(i,c0);m.frustumCulled=false;scene.add(m);return m}
+const arrE=mkArrows(),arrB=mkArrows();
+const UP=new THREE.Vector3(0,1,0),_q=new THREE.Quaternion(),_v=new THREE.Vector3(),_p=new THREE.Vector3(),_s=new THREE.Vector3(),_m=new THREE.Matrix4(),_c=new THREE.Color(),ZERO=new THREE.Matrix4().makeScale(0,0,0);
+const magE=new Float64Array(NA),magB=new Float64Array(NA),dirE=new Float64Array(NA*3),dirB=new Float64Array(NA*3);
+let refE=1,refB=1;
+const show={E:true,B:true,L:true,R:false,D:false};
+const COLE=[[.35,.2,.03],[1,.78,.25]],COLB=[[.05,.25,.35],[.45,.92,1]];
+function setArrows(mesh,pts,n,mag,dir,ref,sp,col){
+ for(let i=0;i<n;i++){
+  const m=mag[i];if(!(m>0)){mesh.setMatrixAt(i,ZERO);continue}
+  const t=Math.tanh(.6*m/ref),len=sp*(.18+.74*t),w=sp*(.045+.05*t);
+  _v.set(dir[i*3],dir[i*3+1],dir[i*3+2]);_q.setFromUnitVectors(UP,_v);
+  _p.set(pts[i*3]-_v.x*len/2,pts[i*3+1]-_v.y*len/2,pts[i*3+2]-_v.z*len/2);
+  _s.set(w,len,w);_m.compose(_p,_q,_s);mesh.setMatrixAt(i,_m);
+  const u=Math.min(1,t*1.15);_c.setRGB(col[0][0]+(col[1][0]-col[0][0])*u,col[0][1]+(col[1][1]-col[0][1])*u,col[0][2]+(col[1][2]-col[0][2])*u);mesh.setColorAt(i,_c);
+ }
+ for(let i=n;i<NA;i++)mesh.setMatrixAt(i,ZERO);
+ mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
+}
+function updateArrows(){
+ arrE.visible=show.E;arrB.visible=show.B;if(!show.E&&!show.B)return;
+ const pts=show.D?P3:P2,n=pts.length/3,sp=show.D?1.7:.95,o=show.R?3:0,ob=show.R?9:6;
+ for(let i=0;i<n;i++){
+  const x=pts[i*3],y=pts[i*3+1],z=pts[i*3+2];let near=false;
+  for(const ch of charges){const dx=x-ch.p[0],dy=y-ch.p[1],dz=z-ch.p[2];if(dx*dx+dy*dy+dz*dz<.36)near=true}
+  if(near||!charges.length){magE[i]=magB[i]=0;continue}
+  field(x,y,z);
+  const me=Math.sqrt(F[o]**2+F[o+1]**2+F[o+2]**2),mb=Math.sqrt(F[ob]**2+F[ob+1]**2+F[ob+2]**2);
+  magE[i]=me;magB[i]=mb;
+  if(me>0){dirE[i*3]=F[o]/me;dirE[i*3+1]=F[o+1]/me;dirE[i*3+2]=F[o+2]/me}
+  if(mb>0){dirB[i*3]=F[ob]/mb;dirB[i*3+1]=F[ob+1]/mb;dirB[i*3+2]=F[ob+2]/mb}
+ }
+ const pe=pct(magE,n,.7),pb=pct(magB,n,.7);
+ refE=.85*refE+.15*Math.max(pe,1e-5);refB=.85*refB+.15*Math.max(pb,refE*.03,1e-5);
+ if(show.E)setArrows(arrE,pts,n,magE,dirE,refE,sp,COLE);
+ if(show.B)setArrows(arrB,pts,n,magB,dirB,refB,sp,COLB);
+}
+
+const NL=16,MP=260,lines=[];
+for(let i=0;i<6*NL;i++){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(MP*3),3));const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.75}));l.frustumCulled=false;scene.add(l);lines.push(l)}
+function eDir(x,y,z,s,out){field(x,y,z);const m=Math.sqrt(F[0]*F[0]+F[1]*F[1]+F[2]*F[2])||1;out[0]=s*F[0]/m;out[1]=s*F[1]/m;out[2]=s*F[2]/m}
+const d1=[0,0,0],d2=[0,0,0];
+function updateLines(){
+ let li=0;
+ if(show.L)for(const ch of charges){
+  const s=Math.sign(ch.q),nl=charges.length>2?12:NL;
+  for(let a=0;a<nl&&li<lines.length;a++,li++){
+   const th=(a+.5)/nl*2*Math.PI,arr=lines[li].geometry.attributes.position.array;
+   let x=ch.p[0]+.3*Math.cos(th),y=ch.p[1],z=ch.p[2]+.3*Math.sin(th),n=0;
+   arr[0]=ch.p[0];arr[1]=ch.p[1];arr[2]=ch.p[2];n=1;
+   for(;n<MP;n++){
+    arr[n*3]=x;arr[n*3+1]=y;arr[n*3+2]=z;
+    if(Math.abs(x)>BOX||Math.abs(z)>BOX||Math.abs(y)>BOX){n++;break}
+    let hit=false;for(const o of charges)if(o!==ch&&Math.sign(o.q)!==s){const dx=x-o.p[0],dy=y-o.p[1],dz=z-o.p[2];if(dx*dx+dy*dy+dz*dz<.09)hit=true}
+    if(hit){n++;break}
+    const h=.17;eDir(x,y,z,s,d1);eDir(x+d1[0]*h/2,y+d1[1]*h/2,z+d1[2]*h/2,s,d2);
+    x+=d2[0]*h;y+=d2[1]*h;z+=d2[2]*h;
+   }
+   lines[li].geometry.setDrawRange(0,Math.min(n,MP));lines[li].geometry.attributes.position.needsUpdate=true;lines[li].visible=true;
+  }
+ }
+ for(;li<lines.length;li++)lines[li].visible=false;
+}
+
+function glowTex(col){const k=document.createElement('canvas');k.width=k.height=128;const g=k.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,col);r.addColorStop(.25,col+'99');r.addColorStop(1,col+'00');g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(k)}
+function signTex(t){const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d');g.fillStyle='#fff';g.font='900 52px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,32,35);return new THREE.CanvasTexture(k)}
+const TX={pos:[glowTex('#ff4d5e'),signTex('+')],neg:[glowTex('#4f8dff'),signTex('−')]};
+const ringMat=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,transparent:true,opacity:.8});
+function mkVis(ch){
+ const g=new THREE.Group(),k=ch.q>0?'pos':'neg';
+ g.add(new THREE.Mesh(new THREE.SphereGeometry(.3,24,16),new THREE.MeshBasicMaterial({color:ch.q>0?0xff4d5e:0x4f8dff})));
+ const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:TX[k][0],blending:THREE.AdditiveBlending,depthWrite:false}));gl.scale.set(2.2,2.2,1);g.add(gl);
+ const sg=new THREE.Sprite(new THREE.SpriteMaterial({map:TX[k][1],depthTest:false}));sg.scale.set(.5,.5,1);g.add(sg);
+ const ring=new THREE.Mesh(new THREE.RingGeometry(.55,.65,40),ringMat);ring.rotation.x=-Math.PI/2;ring.visible=false;g.add(ring);ch.ring=ring;
+ scene.add(g);ch.vis=g;
+}
+let sel=null;
+function addCharge(q,x,y,z,drv){
+ if(charges.length>=5)return null;
+ const ch={q,h:new Float64Array(9*M),G0:G,drive:drv||'free',tx:x,ty:y,tz:z,p:[x,y,z],v:[0,0,0],a:[0,0,0],ps:{phi:0,t:0,state:'rest',timer:0,s:0,dir:1}};
+ writeSample(ch);mkVis(ch);charges.push(ch);return ch;
+}
+function select(ch){sel=ch;for(const c2 of charges)c2.ring.visible=c2===ch;syncY()}
+function clearCharges(){for(const ch of charges)scene.remove(ch.vis);charges.length=0;sel=null}
+
+const EX={
+ free:['自由に動かす','赤い電荷をつかんで素早く振ってみてください。止まった電荷のまわりは静かなクーロン場ですが、揺らした瞬間に力線に「折れ曲がり」ができ、それが光速 c で外へ広がっていきます。これが電波の正体です。遠くの矢印は「今の位置」ではなく「光が届くのにかかった時間だけ前の位置」を指しています。'],
+ antenna:['アンテナ（振動する電荷）','電荷を左右に往復させると、加速度の向きが周期的に入れ替わり、波長 λ = c / f の電波が出続けます。振動の方向（左右）にはほとんど放射されず、直角の方向に強く出ます（sin²θ の放射パターン）。E と B が直交したまま進む様子にも注目。'],
+ circle:['円運動','速さが一定でも向きが変わり続けるので加速度があり、放射が出ます。波は渦巻き状に広がります。c を小さくして速さを光速に近づけると、進行方向へ鋭く集中します。シンクロトロン放射の原型です。'],
+ stop:['急停止（制動放射）','一定速度で動く電荷は場を引き連れているだけで放射しません。急に動き出す・止まる瞬間だけ、力線に殻状のパルスが生まれ光速で広がります。殻の内側は「止まった後」の場、外側は「止まったことをまだ知らない」場。X線管の原理です。'],
+ fast:['高速の等速運動','光速の90%で動く電荷の電場は進行方向に押しつぶされ、横方向に集中します（ローレンツ収縮）。動く電荷のまわりには右ねじの向きに磁場が回ります。折り返しで加速するたびにパルス状の放射が出ます。'],
+ dipole:['静電場（電気双極子）','正と負の電荷が作る電場。力線は＋から出て−に入ります（ガウスの法則）。電荷をドラッグすると、配置の変化が光速で遠くへ伝わっていく様子が見えます。c を小さくすると「遅れ」がよく分かります。']
+};
+let preset='antenna';
+function applyPreset(p){
+ preset=p;clearCharges();
+ const w=2*Math.PI*freq;
+ if(p==='free')addCharge(1,0,0,0);
+ else if(p==='antenna')addCharge(1,Math.min(1.4,.8*c/w),0,0,'antenna');
+ else if(p==='circle')addCharge(1,Math.min(2.4,.8*c/w),0,0,'circle');
+ else if(p==='stop')addCharge(1,-PP.stop.L,0,0,'stop');
+ else if(p==='fast')addCharge(1,-PP.fast.L,0,0,'fast');
+ else{addCharge(1,-2.5,0,0);addCharge(-1,2.5,0,0)}
+ setHeat(p==='dipole'?'field':'rad');
+ select(charges[0]);
+ for(const b of document.querySelectorAll('#presets button'))b.setAttribute('aria-pressed',b.dataset.p===p);
+ document.getElementById('exT').textContent=EX[p][0];document.getElementById('exP').textContent=EX[p][1];
+}
+function setHeat(m){heatMode=m;for(const b of document.querySelectorAll('#heat button'))b.setAttribute('aria-pressed',b.dataset.h===m)}
+
+document.getElementById('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(b)applyPreset(b.dataset.p)});
+document.getElementById('heat').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setHeat(b.dataset.h)});
+document.getElementById('toggles').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.t;show[k]=!show[k];b.setAttribute('aria-pressed',show[k]);refE=refB=1});
+const sl=(id,out,fmt,fn)=>{const i=document.getElementById(id),o=document.getElementById(out);const u=()=>{fn(+i.value);o.textContent=fmt(+i.value)};i.addEventListener('input',u);u();return i};
+sl('sc','oc',v=>v.toFixed(1),v=>c=v);
+sl('sf','of',v=>v.toFixed(2)+' Hz',v=>freq=v);
+sl('st','ot',v=>'×'+v.toFixed(2),v=>tScale=v);
+const sy=sl('sy','oy',v=>v.toFixed(1),v=>{if(sel&&sel.drive==='free')sel.ty=v});
+function syncY(){const on=!!(sel&&sel.drive==='free');sy.disabled=!on;if(on){sy.value=sel.ty;document.getElementById('oy').textContent=sel.ty.toFixed(1)}}
+const rnd=()=>(Math.random()*2-1)*5;
+document.getElementById('addP').onclick=()=>{const ch=addCharge(1,rnd(),0,rnd());if(ch)select(ch)};
+document.getElementById('addN').onclick=()=>{const ch=addCharge(-1,rnd(),0,rnd());if(ch)select(ch)};
+document.getElementById('del').onclick=()=>{if(!sel)return;scene.remove(sel.vis);charges.splice(charges.indexOf(sel),1);select(charges[0]||null)};
+const pb=document.getElementById('pause');pb.onclick=()=>{paused=!paused;pb.setAttribute('aria-pressed',paused);pb.textContent=paused?'再生':'一時停止'};
+document.getElementById('reset').onclick=()=>applyPreset(preset);
+
+const ptrs=new Map(),ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),plane=new THREE.Plane(),hitV=new THREE.Vector3();
+let drag=null,pinch0=0,hint=document.getElementById('hint');
+function toNdc(e){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);return r}
+function pick(e){const r=toNdc(e);let best=null,bd=40*40;for(const ch of charges){_v.set(ch.p[0],ch.p[1],ch.p[2]).project(cam);const dx=(_v.x-ndc.x)*r.width/2,dy=(_v.y-ndc.y)*r.height/2,d=dx*dx+dy*dy;if(d<bd){bd=d;best=ch}}return best}
+function dragTo(e){toNdc(e);ray.setFromCamera(ndc,cam);plane.set(UP,-drag.ty);if(ray.ray.intersectPlane(plane,hitV)){drag.tx=Math.max(-BOX,Math.min(BOX,hitV.x));drag.tz=Math.max(-BOX,Math.min(BOX,hitV.z))}}
+cv.addEventListener('pointerdown',e=>{
+ cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});hint.classList.add('off');
+ if(ptrs.size===1){const ch=pick(e);if(ch){drag=ch;select(ch);if(ch.drive!=='free'){ch.drive='free';ch.tx=ch.p[0];ch.tz=ch.p[2];syncY()}dragTo(e)}}
+ else{drag=null;const[a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y)}
+});
+cv.addEventListener('pointermove',e=>{
+ const pr=ptrs.get(e.pointerId);if(!pr)return;
+ if(drag){dragTo(e)}
+ else if(ptrs.size===1){orb.th+=(e.clientX-pr.x)*.006;orb.ph=Math.max(.12,Math.min(2.95,orb.ph-(e.clientY-pr.y)*.006))}
+ pr.x=e.clientX;pr.y=e.clientY;
+ if(ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0){orb.r=Math.max(8,Math.min(50,orb.r*pinch0/d))}pinch0=d}
+});
+const up=e=>{ptrs.delete(e.pointerId);if(!ptrs.size)drag=null;pinch0=0};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();orb.r=Math.max(8,Math.min(50,orb.r*Math.exp(e.deltaY*.001)))},{passive:false});
+
+const rd=document.getElementById('readout');let last=performance.now(),acc=0,fr=0;
+function loop(now){
+ const real=Math.min(.05,(now-last)/1000);last=now;
+ if(!paused){acc+=real*tScale;let n=0;while(acc>=DT&&n<16){step();acc-=DT;n++}if(n===16)acc=0}
+ updateArrows();updateLines();if(fr++%2===0)updateHeat();
+ for(const ch of charges)ch.vis.position.set(ch.p[0],ch.p[1],ch.p[2]);
+ const sp=sel?Math.hypot(...sel.v)/c:0;
+ rd.innerHTML='';const a=document.createElement('div'),b=document.createElement('b');b.textContent='v = '+sp.toFixed(2)+' c';a.append(b);
+ const d=document.createElement('div');d.textContent='光が画面の端（10マス）に届くまで '+(10/c).toFixed(1)+' 秒';rd.append(a,d);
+ placeCam();renderer.render(scene,cam);requestAnimationFrame(loop);
+}
+applyPreset('antenna');placeCam();requestAnimationFrame(loop);
+}
+</script>
+</body></html>

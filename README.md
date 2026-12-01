@@ -12,6 +12,8 @@
 | 力学 | [空気抵抗があると45°が最遠じゃない？](https://mathandphysicslover.github.io/projectile.html) | 高校〜大学1年 |
 | 波動 | [2つの波源による干渉を目で見る](https://mathandphysicslover.github.io/interference.html) | 高校〜大学1年 |
 | 電磁気 | [電場と磁場の中の荷電粒子：円運動とE×Bドリフト](https://mathandphysicslover.github.io/lorentz.html) | 高校〜大学2年 |
+| 電磁気 | [電磁場ラボ：電荷を揺らすと電磁波が生まれる](https://mathandphysicslover.github.io/emlab.html) | 大学1〜2年 |
+| 相対論 | [光が遅い世界の新幹線](https://mathandphysicslover.github.io/relativity.html) | 高校発展〜大学 |
 
 ## ファイル構成
 
@@ -24,5 +26,6 @@
 ## 技術
 
 - シミュレーションは素の JavaScript（Canvas）で書いています。ライブラリは使っていません。
+- 3D表示には [three.js](https://threejs.org/) と WebGL を使っています。
 - 数式の表示には [KaTeX](https://katex.org/) を使っています。
 - GitHub Pages で公開しています。

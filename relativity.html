@@ -1,0 +1,290 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>光が遅い世界の新幹線：相対論的な車窓シミュレーション | 物理であそぶ</title>
+<meta name="description" content="光速を時速数百kmまで遅くしたら、新幹線の車窓はどう見える？光行差・ドップラー効果・テレル回転を、本物の光線追跡で3D表示する特殊相対論シミュレーション。高校物理〜大学物理向け。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0b0d12);--ink:light-dark(#121620,#eceef5);--dim:light-dark(#5b6272,#9aa1b4);--card:light-dark(#ffffff,#151923);--blue:light-dark(#1747c8,#7ea2ff);--line:light-dark(#dfe3ec,#262b39)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(16px,3vw,36px) max(4vw,12px);max-width:1100px;margin:0 auto}
+h1{font-size:clamp(28px,6vw,46px);line-height:1.08;margin:0 0 4px;font-weight:900;text-wrap:balance}
+.sub{margin:0 0 14px;color:var(--dim)}
+.win{position:relative;height:min(62vh,540px);min-height:300px;border-radius:28px;overflow:hidden;background:#000;border:10px solid light-dark(#e9ecf2,#1d2230);box-shadow:inset 0 0 0 2px #0002,0 10px 30px #0002;touch-action:none;cursor:grab}
+.win canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto}
+.tag{position:absolute;padding:4px 10px;border-radius:999px;background:#000a;color:#fff;font-size:13px;font-weight:700;pointer-events:none}
+.stripe{height:6px;background:var(--blue);border-radius:3px;margin:12px 0 4px}
+.speed{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin-top:10px}
+.speed .big{font-size:clamp(22px,5vw,30px);font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.speed .k{color:var(--dim);font-size:14px}
+input[type=range]{width:100%;height:36px;accent-color:var(--blue)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.row button,.row label{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.row button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row input{width:18px;height:18px;accent-color:var(--blue)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.k2{font-size:13px;color:var(--dim);margin:2px 0 0}
+.ex{max-width:70ch}
+.ex h2{font-size:21px;line-height:1.3;margin:24px 0 6px}
+.ex p{margin:0 0 10px}
+.ex .lead{padding:12px 16px;border-radius:14px;background:var(--card)}
+.err{position:absolute;inset:0;display:grid;place-items:center;color:#fff;padding:20px;text-align:center}
+</style>
+<style>
+.site-header{background:#fff;border-bottom:1px solid #e3e6ec;position:sticky;top:0;z-index:20;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.6}
+.site-header .in{max-width:1100px;margin:auto;padding:10px 20px;display:flex;align-items:center;gap:16px}
+.site-header .logo{font-weight:800;color:#1d2433;text-decoration:none;font-size:1.05rem;letter-spacing:.02em}
+.site-header .logo span{color:#2563eb}
+.site-header nav{margin-left:auto;display:flex;gap:16px;font-size:.9rem}
+.site-header nav a{color:#5b6475;text-decoration:none}
+.site-footer{border-top:1px solid var(--line);margin-top:40px;padding:28px 20px;text-align:center;color:var(--dim);font-size:.82rem;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+.site-footer a{color:var(--dim);margin:0 8px}
+.crumb{font-size:.82rem;color:var(--dim);margin-bottom:6px}.crumb a{color:var(--dim)}
+.stags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.stag{display:inline-block;font-size:.75rem;padding:1px 10px;border-radius:999px;background:light-dark(#eef2f7,#1d2230);color:var(--dim)}
+.stag.main{background:light-dark(#fdecea,#3a1d1d);color:light-dark(#c2410c,#ffb4a0)}
+.ad{border:1px dashed var(--line);color:#9aa1ad;text-align:center;padding:22px;font-size:.78rem;margin:30px 0;border-radius:8px}
+.related h2{margin-top:36px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:14px 0}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;color:inherit;text-decoration:none}
+.card:hover{border-color:#2563eb}
+.card h3{font-size:1.02rem;margin:.3em 0 .2em;line-height:1.5}
+.card p{margin:0;color:var(--dim);font-size:.88rem;line-height:1.6}
+@media(max-width:560px){.site-header nav{gap:12px;font-size:.82rem}}
+</style>
+</head><body>
+<header class="site-header"><div class="in"><a class="logo" href="./">物理で<span>あそぶ</span></a><nav><a href="./#list">教材一覧</a><a href="about.html">このサイトについて</a></nav></div></header>
+<header class="band" style="padding-bottom:6px">
+  <div class="crumb"><a href="./">トップ</a> › 相対論</div>
+  <h1>光が遅い世界の新幹線</h1>
+  <div class="stags"><span class="stag main">相対論</span><span class="stag">高校物理（発展）</span><span class="stag">大学1〜2年</span><span class="stag">光線追跡</span></div>
+  <p class="sub">新幹線は時速300 kmのまま。光速のほうを遅くしていくと、車窓はどう変わるか</p>
+</header>
+<main class="band" style="padding-top:0">
+  <div class="win" id="win"><canvas id="cv" aria-label="車窓"></canvas>
+    <span class="tag" id="tagA" style="left:12px;top:12px">相対論</span><span class="tag" id="tagB" hidden>ニュートン（光は無限に速い）</span>
+  </div>
+  <div class="stripe"></div>
+  <div class="speed">
+    <div><div class="k">光速 c</div><div class="big" id="cv1">時速 30万 km</div></div>
+    <div><div class="k">新幹線の速さ</div><div class="big" id="bv">0.00 c</div></div>
+    <div><div class="k">γ</div><div class="big" id="gv">1.00</div></div>
+  </div>
+  <input type="range" id="beta" min="0" max="0.99" step="0.005" value="0.6" aria-label="光速の遅さ（v/c）">
+  <div class="row" id="pre">
+    <button data-b="0">ふつうの世界</button><button data-b="0.3">0.3c</button><button data-b="0.6">0.6c</button><button data-b="0.9">0.9c</button><button data-b="0.99">0.99c</button>
+  </div>
+  <div class="row" id="look">
+    <button data-y="0" aria-pressed="true">前を見る</button><button data-y="90">横を見る</button><button data-y="180">後ろを見る</button>
+    <button id="pause">一時停止</button>
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="split">ニュートンと並べる</label>
+    <label><input type="checkbox" id="ab" checked>光行差</label>
+    <label><input type="checkbox" id="dop" checked>色（ドップラー）</label>
+    <label><input type="checkbox" id="br">明るさの集中も表示</label>
+  </div>
+  <p class="k2">車窓をドラッグすると見回せる。ときどき対向列車がすれ違う。</p>
+
+  <section class="ex">
+    <h2>見えるもの</h2>
+    <p class="lead"><b>景色が前に吸い込まれる。</b>横や斜め後ろにあるはずの電柱や家まで、前方の小さな円の中に集まって見えます（光行差）。雨の中を走ると雨粒が前から降ってくるのと同じで、光も前から来るように傾きます。</p>
+    <p><b>前は青白く眩しく、後ろは赤く暗い。</b>前方からの光は振動数が上がり（青方偏移）、同じ時間にたくさん届くので明るくなります。後ろは逆です。明るさの差は桁違いに大きいので、最初はオフにしてあります。オンにすると、目が見ている方向の明るさに慣れた状態で、周りがどれだけ暗くなるかがわかります。速くなると、ふだん見えない赤外線が前方で見えるようになり、可視光は紫外へ逃げていきます。</p>
+    <p><b>真横を見ても、真横の景色は見えない。</b>窓の真横に見えているのは、実は少し後ろにある景色です。「横を見る」で確かめてください。</p>
+    <div class="ad">広告スペース</div>
+    <h2>長さの収縮は「見えない」</h2>
+    <p>計算では、走る列車から見た地上の景色は進行方向に縮んでいます。でも目に映る像は「その瞬間に目に届いた光」でできています。遠い部分の光ほど早く出発している必要があり、この時間差が縮みを打ち消します。結果として、物体は縮んで見えるのではなく<b>回転したように</b>見えます（テレル回転）。</p>
+    <p>実は、止まっている景色についてはもっと単純です。走る列車から見る像は、同じ場所に立ち止まった人が見る像と<b>同じ光</b>でできていて、光の来る向きと色だけが変換されています。景色そのものが変形するのではなく、空の地図が前方へ引き寄せられているのです。</p>
+    <h2>対向列車</h2>
+    <p>すれ違う列車は、近づいてくる間は<b>長く伸びて</b>見え、通り過ぎた後は短く見えます。いま目に届いている光は、列車の各部分がそれぞれ違う時刻に出したものだからです。ニュートンと並べると、本来の長さとの違いがわかります。</p>
+    <h2>新幹線で考えるなら</h2>
+    <p>本物の新幹線は光速の約3.6億分の1しか出ていません。光行差の角度はおよそ0.00005秒角、ドップラーによる色の変化は約3億分の1です。窓の外の景色がニュートンの世界とまったく同じに見えるのはそのためです。このアプリは、その小さな違いを光速を下げることで拡大しています。</p>
+  </section>
+  <div class="ad">広告スペース</div>
+  <section class="related ex"><h2>関連する教材</h2><div class="cards"><a class="card" href="lorentz.html"><span class="stag ">電磁気</span><h3>電場と磁場の中の荷電粒子</h3><p>円運動とE×Bドリフトを3Dで追いかける。</p></a><a class="card" href="emlab.html"><span class="stag ">電磁気</span><h3>電磁場ラボ：電荷を揺らすと光が生まれる</h3><p>リエナール＝ヴィーヒェルト場を3D表示。</p></a></div></section>
+</main>
+<footer class="site-footer">© 2026 物理であそぶ<br><a href="about.html">このサイトについて</a><a href="privacy.html">プライバシーポリシー・免責事項</a></footer>
+<script id="fs" type="x-shader/x-fragment">
+precision highp float;
+uniform vec2 uRes;uniform float uBeta,uGamma,uOz,uTz,uTzN,uYaw,uPitch,uSplit,uAb,uDop,uBr,uExp;
+const vec3 SUN=vec3(-0.55,0.58,0.6);
+float hash(float n){return fract(sin(n*127.1)*43758.5453);}
+float sdBox(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);}
+vec2 map(vec3 p){
+  vec3 q=p;q.z=mod(q.z,50.)-25.;
+  vec3 a=q;a.x=abs(a.x)-5.6;
+  float d=max(length(a.xz)-.22,abs(a.y-4.4)-4.4);float m=1.;
+  float cb=sdBox(vec3(q.x-.1,q.y-8.4,q.z),vec3(5.8,.15,.15));if(cb<d)d=cb;
+  float side=p.x<0.?-1.:1.;float cell=floor(p.z/30.);float h=hash(cell*3.1+side*7.7);
+  float hx=side*(19.+h*26.);float hh=4.+hash(cell+side*13.)*9.;
+  vec3 hp=vec3(p.x-hx,p.y-hh*.5,mod(p.z,30.)-15.);
+  float dh=sdBox(hp,vec3(5.,hh*.5,6.));
+  if(dh<d){d=dh;m=2.+.99*hash(cell*5.3+side);}
+  return vec2(d,m);
+}
+vec3 nrm(vec3 p){vec2 e=vec2(.01,0.);return normalize(vec3(map(p+e.xyy).x-map(p-e.xyy).x,map(p+e.yxy).x-map(p-e.yxy).x,map(p+e.yyx).x-map(p-e.yyx).x));}
+vec3 sky(vec3 n){
+  float e=n.y;vec3 c=mix(vec3(.78,.86,.95),vec3(.28,.5,.88),clamp(e*2.2,0.,1.));
+  float az=atan(n.x,n.z);
+  float h=.022+.012*sin(az*3.+1.)+.008*sin(az*7.3);
+  float fj=.11*max(0.,1.-abs(az-.9)/.28);
+  if(e<max(h,fj)&&e>-.02){c=vec3(.42,.5,.63);if(fj>h&&e>fj-.03&&fj>.075)c=vec3(.97);}
+  vec3 L=normalize(SUN);float sd=dot(n,L);
+  c+=vec3(1.,.95,.85)*smoothstep(.9994,.9997,sd)*6.+vec3(1.,.9,.7)*pow(max(sd,0.),80.)*.35;
+  return c;
+}
+vec3 groundCol(vec3 p){
+  if(p.x>-3.&&p.x<7.6){
+    vec3 c=vec3(.56,.54,.5);
+    float tx=p.x>2.3?p.x-4.6:p.x;
+    if(abs(tx)<1.3&&mod(p.z,.6)<.22)c=vec3(.44,.4,.36);
+    if(abs(abs(tx)-.72)<.05)c=vec3(.3,.3,.32);
+    return c;
+  }
+  float f=hash(floor(p.x/20.)*7.+floor(p.z/20.)*13.);
+  return mix(vec3(.33,.54,.2),vec3(.64,.67,.3),f);
+}
+vec3 houseCol(float m,vec3 p,vec3 n){
+  float k=fract(m)*3.;
+  vec3 c=k<1.?vec3(.93,.92,.88):k<2.?vec3(.86,.78,.64):vec3(.7,.8,.9);
+  if(n.y>.5)c=k<1.5?vec3(.55,.22,.2):vec3(.2,.3,.45);
+  if(n.y<.5&&mod(p.y,3.)>1.2&&mod(p.y,3.)<2.2&&mod(p.z+p.x,4.)<2.)c*=.45;
+  return c;
+}
+float boxHit(vec3 ro,vec3 rd,vec3 bmin,vec3 bmax,out vec3 n){
+  rd+=vec3(1e-6);vec3 inv=1./rd;vec3 t0=(bmin-ro)*inv,t1=(bmax-ro)*inv;
+  vec3 tn=min(t0,t1),tf=max(t0,t1);
+  float a=max(max(tn.x,tn.y),tn.z),b=min(min(tf.x,tf.y),tf.z);
+  n=vec3(0.);
+  if(a>b||b<0.||a<0.)return 1e9;
+  if(a==tn.x)n=vec3(-sign(rd.x),0.,0.);else if(a==tn.y)n=vec3(0.,-sign(rd.y),0.);else n=vec3(0.,0.,-sign(rd.z));
+  return a;
+}
+vec3 shade(vec3 base,vec3 n){return base*(.38+.72*max(dot(n,normalize(SUN)),0.));}
+float planck(float L){float x=min(2.4807/L,80.);return 1./(L*L*L*(exp(x)-1.));}
+float refl(float L,vec3 c){
+  float av=(c.r+c.g+c.b)/3.;
+  if(L>=.62)return mix(c.r,av*.9,clamp((L-.62)/.15,0.,1.));
+  if(L>=.54)return mix(c.g,c.r,(L-.54)/.08);
+  if(L>=.46)return mix(c.b,c.g,(L-.46)/.08);
+  return mix(c.b,av*.4,clamp((.46-L)/.08,0.,1.));
+}
+float chan(float L,vec3 c,float D){float Ls=L*D;return refl(Ls,c)*planck(Ls)/planck(L);}
+vec3 dopShift(vec3 c,float D){return vec3(chan(.62,c,D),chan(.54,c,D),chan(.46,c,D));}
+vec3 render(vec3 d,float rel){
+  vec3 n=d;float D=1.;float b=uBeta,gm=uGamma;
+  if(rel>.5){
+    D=1./(gm*(1.-b*d.z));
+    if(uAb>.5){float cg=(d.z-b)/(1.-b*d.z);vec2 xy=d.xy;float l=length(xy);n=vec3(l>1e-6?xy/l*sqrt(max(0.,1.-cg*cg)):vec2(0.),cg);}
+  }
+  vec3 ro=vec3(0.,3.,uOz);
+  float sG=n.y<0.?-ro.y/n.y:1e9;
+  float s=.3,m=-1.,sMax=min(sG,700.);
+  for(int i=0;i<130;i++){vec2 h=map(ro+n*s);if(h.x<.015*(1.+s*.02)){m=h.y;break;}s+=min(h.x,7.);if(s>sMax)break;}
+  vec3 tro,trd,tn;float Dt=1.;
+  if(rel>.5){tro=vec3(0.,3.,uTz);trd=vec3(n.x,n.y,gm*(n.z-b));Dt=1./(gm*(1.-b*n.z));}
+  else{tro=vec3(0.,3.,uTzN);trd=n;}
+  float st=boxHit(tro,trd,vec3(3.,.4,-200.),vec3(6.2,4.2,200.),tn);
+  float hs=m>=0.?s:sG;
+  vec3 col;float dist=-1.;
+  if(st<hs&&st<1e8){
+    vec3 tp=tro+trd*st;vec3 base=vec3(.93,.94,.95);
+    if(tp.y>1.3&&tp.y<1.62)base=vec3(.08,.22,.68);
+    if(tp.y>2.3&&tp.y<3.05&&abs(tn.x)>.5&&mod(tp.z,2.2)<1.3)base=vec3(.12,.15,.22);
+    col=shade(base,tn);if(rel>.5&&uDop+uBr>.5)D*=Dt;dist=st;
+  }else if(m>=0.){vec3 p=ro+n*s;vec3 nr=nrm(p);col=shade(m<1.5?vec3(.5,.5,.53):houseCol(m,p,nr),nr);dist=s;}
+  else if(sG<1e8){vec3 p=ro+n*sG;col=shade(groundCol(p),vec3(0.,1.,0.));dist=sG;}
+  else col=sky(n);
+  if(dist>0.)col=mix(vec3(.74,.82,.92),col,exp(-dist/1100.));
+  if(rel>.5){
+    if(uDop>.5)col=dopShift(col,D);
+    if(uBr>.5)col*=D*D*D*uExp;
+  }
+  float mx=max(col.r,max(col.g,col.b));
+  if(mx>1.)col=mix(col/mx,vec3(1.),clamp((mx-1.)/(mx+1.),0.,1.));
+  return clamp(col,0.,1.);
+}
+void main(){
+  vec2 fc=gl_FragCoord.xy;vec2 R=uRes;float rel=1.;
+  bool portrait=R.y>R.x;
+  if(uSplit>.5){
+    if(portrait){if(fc.y>R.y*.5){rel=0.;fc.y-=R.y*.5;}R.y*=.5;}
+    else{if(fc.x<R.x*.5){rel=0.;}else fc.x-=R.x*.5;R.x*=.5;}
+  }
+  vec2 uv=(fc-.5*R)/(.5*R.y);
+  float th=.85;
+  vec3 f=vec3(sin(uYaw)*cos(uPitch),sin(uPitch),cos(uYaw)*cos(uPitch));
+  vec3 rt=normalize(vec3(cos(uYaw),0.,-sin(uYaw)));vec3 up=cross(f,rt);
+  vec3 d=normalize(f+rt*uv.x*th+up*uv.y*th);
+  vec3 c=render(d,rel);
+  if(uSplit>.5){float e=portrait?abs(gl_FragCoord.y-uRes.y*.5):abs(gl_FragCoord.x-uRes.x*.5);if(e<1.5)c=vec3(1.);}
+  gl_FragColor=vec4(c,1.);
+}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),win=$('win');
+const gl=cv.getContext('webgl',{antialias:false,preserveDrawingBuffer:true});
+if(!gl){win.insertAdjacentHTML('beforeend','<div class="err">この端末ではWebGLが使えないため表示できません</div>')}
+else{
+const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s};
+const pr=gl.createProgram();
+gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));
+gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,$('fs').textContent));
+gl.linkProgram(pr);gl.useProgram(pr);
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+const U={};['uRes','uBeta','uGamma','uOz','uTz','uTzN','uYaw','uPitch','uSplit','uAb','uDop','uBr','uExp'].forEach(n=>U[n]=gl.getUniformLocation(pr,n));
+
+const V=300/3.6; // m/s
+let beta=.6,yaw=0,pitch=0,t0=0,zRel=1500,zN=1500,paused=false,last=performance.now(),scale=.6;
+function size(){const r=win.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),k=Math.min(scale*dpr,900/Math.max(r.width,1));cv.width=Math.max(2,Math.round(r.width*k));cv.height=Math.max(2,Math.round(r.height*k))}
+const ro=new ResizeObserver(size);ro.observe(win);size();
+const pl=L=>1/(L*L*L*(Math.exp(Math.min(2.4807/L,80))-1));
+const wrap=(z,P)=>((z%P)+P)%P-P/2;
+function ui(){
+  const g=1/Math.sqrt(1-beta*beta);
+  $('bv').textContent=beta.toFixed(2)+' c';$('gv').textContent=g.toFixed(2);
+  if(beta<.001)$('cv1').textContent='時速 約10億 km';
+  else{const c=300/beta;$('cv1').textContent='時速 '+(c<1000?c.toFixed(0):Math.round(c).toLocaleString())+' km'}
+  $('beta').value=beta;
+}
+let frames=0,acc=0;
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  const b=Math.max(beta,1e-6),g=1/Math.sqrt(1-b*b);
+  if(!paused){t0+=dt;zRel+=g*2*V*dt;zN+=2*V*dt}
+  gl.viewport(0,0,cv.width,cv.height);
+  gl.uniform2f(U.uRes,cv.width,cv.height);gl.uniform1f(U.uBeta,b);gl.uniform1f(U.uGamma,g);
+  gl.uniform1f(U.uOz,((V*t0)%600));gl.uniform1f(U.uTz,wrap(zRel,4000));gl.uniform1f(U.uTzN,wrap(zN,4000));
+  gl.uniform1f(U.uYaw,yaw);gl.uniform1f(U.uPitch,pitch);gl.uniform1f(U.uSplit,$('split').checked?1:0);
+  gl.uniform1f(U.uAb,$('ab').checked?1:0);gl.uniform1f(U.uDop,$('dop').checked?1:0);gl.uniform1f(U.uBr,$('br').checked?1:0);
+  const fz=Math.cos(yaw)*Math.cos(pitch),Dc=1/(g*(1-b*fz));gl.uniform1f(U.uExp,$('br').checked?1/(Math.pow(Dc,3)*($('dop').checked?pl(.54*Dc)/pl(.54):1)):1);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  frames++;acc+=dt;if(acc>2){const fps=frames/acc;if(fps<24&&scale>.3){scale-=.1;size()}frames=0;acc=0}
+  requestAnimationFrame(frame);
+}
+function tags(){
+  const s=$('split').checked,r=win.getBoundingClientRect(),portrait=r.height>r.width;
+  $('tagB').hidden=!s;
+  if(s){if(portrait){Object.assign($('tagB').style,{left:'12px',top:'12px'});Object.assign($('tagA').style,{left:'12px',top:'calc(50% + 10px)'})}
+  else{Object.assign($('tagB').style,{left:'12px',top:'12px'});Object.assign($('tagA').style,{left:'calc(50% + 10px)',top:'12px'})}}
+  else Object.assign($('tagA').style,{left:'12px',top:'12px'});
+}
+$('split').addEventListener('change',tags);new ResizeObserver(tags).observe(win);
+$('beta').addEventListener('input',e=>{beta=+e.target.value;ui()});
+document.querySelectorAll('#pre button').forEach(b=>b.addEventListener('click',()=>{beta=+b.dataset.b;ui()}));
+const lookBtns=document.querySelectorAll('#look button[data-y]');
+lookBtns.forEach(b=>b.addEventListener('click',()=>{yaw=b.dataset.y*Math.PI/180;pitch=0;lookBtns.forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+$('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'再開':'一時停止';$('pause').setAttribute('aria-pressed',paused)});
+let drag=null;
+win.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};win.setPointerCapture(e.pointerId)});
+win.addEventListener('pointermove',e=>{if(!drag)return;const k=1.6/win.clientHeight;yaw-=(e.clientX-drag.x)*k;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-drag.y)*k));drag={x:e.clientX,y:e.clientY};lookBtns.forEach(x=>x.setAttribute('aria-pressed',false))});
+const end=()=>{drag=null};win.addEventListener('pointerup',end);win.addEventListener('pointercancel',end);
+ui();tags();requestAnimationFrame(frame);
+}
+}
+</script></body></html>

@@ -46,6 +46,7 @@ h3 { font-size: 1.05rem; margin-top: 1.6em; }
 .tag.mech { background: #e8effe; color: var(--mech); }
 .tag.wave { background: #e3f5f3; color: var(--wave); }
 .tag.em   { background: #f3e8fd; color: var(--em); }
+.tag.rel  { background: #fdecea; color: #c2410c; }
 .lead { font-size: 1.02rem; }
 .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
 
