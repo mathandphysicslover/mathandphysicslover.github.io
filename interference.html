@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2つの波源による干渉を目で見る | 物理であそぶ</title>
+<meta name="description" content="水面波の干渉をシミュレーションで観察。経路差と強め合い・弱め合いの条件、節線の本数、ヤングの実験へのつながりを高校物理〜大学1年向けに解説します。">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})"></script>
+</head>
+<body>
+<header class="site-header"><div class="in"><a class="logo" href="./">物理で<span>あそぶ</span></a><nav><a href="./#list">教材一覧</a><a href="about.html">このサイトについて</a></nav></div></header>
+
+<main><article class="article">
+  <div class="crumb"><a href="./">トップ</a> › 波動</div>
+  <h1>2つの波源による干渉を目で見る</h1>
+  <div class="meta"><span class="tag wave">波動</span><span class="tag">高校物理</span><span class="tag">大学1年</span></div>
+
+  <p class="lead">水面の2か所を同じリズムでつつくと、波が重なって「よく揺れる線」と「ほとんど揺れない線」が現れます。教科書の図ではわかりにくいこの模様を、動かしながら観察してみましょう。</p>
+
+  <nav class="toc"><b>目次</b><ol>
+    <li><a href="#sim">シミュレーション</a></li>
+    <li><a href="#super">重ね合わせの原理</a></li>
+    <li><a href="#cond">強め合い・弱め合いの条件</a></li>
+    <li><a href="#count">節線は何本できる？</a></li>
+    <li><a href="#young">遠くから見ると：ヤングの実験へ</a></li>
+  </ol></nav>
+
+  <div class="sim" id="sim">
+    <canvas id="field" width="720" height="440"></canvas>
+    <div class="legend" id="legend"></div>
+    <div class="controls">
+      <div><label>波長 $\lambda$：<b id="lamV"></b></label><input id="lam" type="range" min="12" max="80" value="34"></div>
+      <div><label>波源の間隔 $d$：<b id="dV"></b></label><input id="d" type="range" min="0" max="240" value="120"></div>
+      <div><label>表示</label>
+        <div class="seg" id="view"><button data-v="wave" class="on">波の変位</button><button data-v="amp">揺れの大きさ</button></div></div>
+      <div><label>2つの波源の位相</label>
+        <div class="seg" id="phase"><button data-p="0" class="on">同位相</button><button data-p="1">逆位相</button></div></div>
+    </div>
+    <div class="btns"><button id="play" class="primary">一時停止</button><label style="font-size:.88rem;color:var(--sub);align-self:center"><input type="checkbox" id="lines"> 強め合う線（腹線）を重ねて表示</label></div>
+    <div class="readout">
+      <div><b id="rRatio"></b><span>$d/\lambda$</span></div>
+      <div><b id="rAnti"></b><span>腹線の本数</span></div>
+      <div><b id="rNode"></b><span>節線の本数</span></div>
+    </div>
+  </div>
+
+  <div class="try"><b>やってみよう</b><ul>
+    <li>「揺れの大きさ」表示に切り替えて、暗い線（節線）の本数を数える。</li>
+    <li>波源の間隔を広げる／波長を短くすると、線の本数はどう変わる？</li>
+    <li>「逆位相」にすると、真ん中の線は強め合い・弱め合いのどちらになる？</li>
+  </ul></div>
+
+  <h2 id="super">重ね合わせの原理</h2>
+  <p>2つの波が同じ場所に来たとき、媒質の変位は<strong>それぞれの波の変位の和</strong>になります。波源 $S_1, S_2$ から距離 $r_1, r_2$ の点Pでは、</p>
+  $$ y_P = A\sin\!\left(\omega t - k r_1\right) + A\sin\!\left(\omega t - k r_2\right),\qquad k = \frac{2\pi}{\lambda} $$
+  <p>山と山が重なれば大きく揺れ、山と谷が重なれば打ち消し合います。</p>
+
+  <h2 id="cond">強め合い・弱め合いの条件</h2>
+  <p>和積の公式で書き直すと</p>
+  $$ y_P = 2A\cos\!\left(\frac{k(r_1-r_2)}{2}\right)\sin\!\left(\omega t - \frac{k(r_1+r_2)}{2}\right) $$
+  <p>前の $\cos$ の部分が点Pでの<strong>揺れの大きさ（振幅）</strong>を決めます。これが最大・ゼロになる条件から、同位相の波源では</p>
+  $$ |r_1 - r_2| = m\lambda \ \ \text{（強め合う）},\qquad |r_1 - r_2| = \left(m+\tfrac12\right)\lambda \ \ \text{（弱め合う）} $$
+  <p>（$m = 0, 1, 2, \dots$）となります。$|r_1-r_2|$ を<strong>経路差</strong>といいます。</p>
+  <div class="note"><b>💡 線が双曲線になる理由</b>「2点からの距離の<strong>差</strong>が一定」な点の集まりは、数学でいう双曲線です。だから腹線・節線は2つの波源を焦点とする双曲線になります。</div>
+  <p>逆位相の波源では条件が入れ替わり、$|r_1-r_2| = m\lambda$ で弱め合います。シミュレーションで「逆位相」を押すと、中央の線が暗くなるのが確認できます。</p>
+
+  <div class="ad">広告スペース</div>
+
+  <h2 id="count">節線は何本できる？</h2>
+  <p>2つの波源を結ぶ線分上では、経路差は $-d$ から $d$ まで変わります。経路差は $d$ を超えられないので、強め合う線の本数は $m\lambda < d$ を満たす整数 $m$ の個数で決まります。同位相のとき</p>
+  $$ \text{腹線の本数} = 2\left\lfloor \frac{d}{\lambda} \right\rfloor + 1 \quad (d/\lambda\text{ が整数でないとき}) $$
+  <p>入試では「波源を結ぶ線分上に節（または腹）がいくつあるか」という形でよく問われます。シミュレーションの数値と見比べて確認してみてください。</p>
+
+  <h2 id="young">遠くから見ると：ヤングの実験へ</h2>
+  <p>波源から十分遠い点では、$S_1$ と $S_2$ からの線はほぼ平行になり、経路差は $d\sin\theta$ で近似できます（$\theta$ は中央線からの角度）。すると強め合いの条件は</p>
+  $$ d\sin\theta = m\lambda $$
+  <p>これは光の<strong>ヤングの二重スリット実験</strong>や<strong>回折格子</strong>の式そのものです。光の波長は $0.5\ \mu\mathrm{m}$ 程度と非常に短いので、スリットの間隔をとても狭くしないと縞が見えません。水面波で見えている模様と、光の干渉縞は同じ物理なのです。</p>
+
+  <details><summary>（大学向け）強度で考える</summary>
+  <p>実験で観測できるのは変位そのものではなく、時間平均した<strong>強度</strong> $I\propto \langle y^2\rangle$ です。上の式から</p>
+  $$ I \propto 4A^2\cos^2\!\left(\frac{k(r_1-r_2)}{2}\right) = 2A^2\bigl(1+\cos(k\Delta)\bigr) $$
+  <p>1つの波源だけのときの強度 $A^2/2$ の2倍ではなく、場所によって0から4倍まで変わります。エネルギーが消えたわけではなく、<strong>エネルギーの配分が変わった</strong>と考えます。シミュレーションの「揺れの大きさ」表示は、この $\sqrt I$ を色で表したものです（波の減衰も入れています）。</p>
+  </details>
+
+  <section class="related">
+    <h2>関連する教材</h2>
+    <div class="cards">
+      <a class="card" href="pendulum.html"><span class="tag mech">力学</span><h3>振り子の周期は本当に一定？</h3><p>単振動の近似と本当の運動を比べる。</p></a>
+      <a class="card" href="projectile.html"><span class="tag mech">力学</span><h3>空気抵抗があると45°が最遠じゃない？</h3><p>抵抗のある放物運動と最適な投げ上げ角。</p></a>
+    </div>
+  </section>
+</article></main>
+
+<footer class="site-footer">© 2026 物理であそぶ<br><a href="about.html">このサイトについて</a><a href="privacy.html">プライバシーポリシー・免責事項</a></footer>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const cv = $('field'), cx = cv.getContext('2d');
+// 低解像度で計算して拡大表示
+const GW = 240, GH = 147, SC = cv.width / GW;
+const off = document.createElement('canvas'); off.width = GW; off.height = GH;
+const ox = off.getContext('2d');
+const img = ox.createImageData(GW, GH);
+let lam, d, view = 'wave', phase = 0, running = true, t = 0;
+let K1, K2, A1, A2; // 各画素の k r と減衰係数
+const omega = 2 * Math.PI * 0.8; // 1秒に0.8周期
+
+function setup() {
+  lam = +$('lam').value; d = +$('d').value;
+  $('lamV').textContent = lam + ' px';
+  $('dV').textContent = d + ' px';
+  const k = 2 * Math.PI / lam;
+  const N = GW * GH;
+  K1 = new Float32Array(N); K2 = new Float32Array(N); A1 = new Float32Array(N); A2 = new Float32Array(N);
+  const cy0 = cv.height / 2, cx0 = 60; // 波源は左寄り、縦に並べる
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
+    const X = (i + .5) * SC, Y = (j + .5) * SC, n = j * GW + i;
+    const r1 = Math.hypot(X - cx0, Y - (cy0 - d / 2));
+    const r2 = Math.hypot(X - cx0, Y - (cy0 + d / 2));
+    K1[n] = k * r1; K2[n] = k * r2;
+    A1[n] = 1 / Math.sqrt(1 + r1 / 40); A2[n] = 1 / Math.sqrt(1 + r2 / 40);
+  }
+  const ratio = d / lam;
+  $('rRatio').textContent = ratio.toFixed(2);
+  // 波源を結ぶ線分上で経路差は -d〜d。同位相: 腹 |Δ|=mλ, 節 |Δ|=(m+1/2)λ
+  const nA = phase ? 2 * Math.floor(ratio + 0.5) : 2 * Math.floor(ratio) + 1;
+  const nN = phase ? 2 * Math.floor(ratio) + 1 : 2 * Math.floor(ratio + 0.5);
+  $('rAnti').textContent = d === 0 ? '—' : nA;
+  $('rNode').textContent = d === 0 ? '—' : nN;
+  $('legend').innerHTML = view === 'wave'
+    ? '<i style="background:#d9452b"></i>山<i style="background:#2b6cd9"></i>谷　●：波源'
+    : '<i style="background:#0d9488"></i>よく揺れる（腹線）<i style="background:#10202a"></i>ほぼ揺れない（節線）';
+  if (!running) render();
+}
+
+function render() {
+  const data = img.data, N = GW * GH, ph = phase ? Math.PI : 0;
+  for (let n = 0; n < N; n++) {
+    let r, gC, b;
+    if (view === 'wave') {
+      const y = A1[n] * Math.sin(omega * t - K1[n]) + A2[n] * Math.sin(omega * t - K2[n] + ph);
+      const v = Math.max(-1, Math.min(1, y / 1.3));
+      if (v >= 0) { r = 255; gC = 255 - 190 * v; b = 255 - 200 * v; }
+      else { r = 255 + 210 * v; gC = 255 + 150 * v; b = 255 + 40 * v; }
+    } else {
+      // 振幅 = |A1 e^{-ik r1} + A2 e^{-i(k r2 - ph)}|
+      const re = A1[n] * Math.cos(K1[n]) + A2[n] * Math.cos(K2[n] - ph);
+      const im = A1[n] * Math.sin(K1[n]) + A2[n] * Math.sin(K2[n] - ph);
+      const a = Math.min(1, Math.hypot(re, im) / 1.3);
+      if (a < 0.6) { const s = a / 0.6; r = 16 + s * (13 - 16); gC = 32 + s * (148 - 32); b = 42 + s * (136 - 42); }
+      else { const s = (a - 0.6) / 0.4; r = 13 + s * (215 - 13); gC = 148 + s * (250 - 148); b = 136 + s * (240 - 136); }
+    }
+    const p = n * 4;
+    data[p] = r; data[p + 1] = gC; data[p + 2] = b; data[p + 3] = 255;
+  }
+  ox.putImageData(img, 0, 0);
+  cx.imageSmoothingEnabled = true;
+  cx.drawImage(off, 0, 0, cv.width, cv.height);
+  // 腹線（双曲線）を重ねる
+  if ($('lines').checked && d > 0) drawLines();
+  // 波源
+  const cy0 = cv.height / 2;
+  cx.fillStyle = '#1d2433';
+  for (const s of [-1, 1]) { cx.beginPath(); cx.arc(60, cy0 + s * d / 2, 6, 0, 2 * Math.PI); cx.fill(); }
+  cx.fillStyle = view === 'amp' ? 'rgba(255,255,255,.9)' : 'rgba(29,36,51,.75)'; cx.font = '13px system-ui';
+  cx.fillText('S₁', 70, cy0 - d / 2 - 6); cx.fillText('S₂', 70, cy0 + d / 2 + 16);
+}
+
+function drawLines() {
+  // |r1 - r2| = Δ の双曲線をパラメータ表示で描く
+  const cy0 = cv.height / 2, c = d / 2, W = cv.width, H = cv.height;
+  const list = [];
+  for (let m = 0; m * lam < d; m++) {
+    const D = phase ? (m + 0.5) * lam : m * lam;
+    if (D < d) list.push(D);
+  }
+  cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.lineWidth = 1.5; cx.setLineDash([5, 4]);
+  for (const D of list) {
+    const a = D / 2, bb = Math.sqrt(Math.max(c * c - a * a, 1e-9));
+    for (const sgn of D === 0 ? [1] : [1, -1]) {
+      cx.beginPath();
+      let started = false;
+      for (let u = -4; u <= 4; u += 0.01) {
+        // 焦点が縦方向に並ぶ双曲線: (y/a)^2 - (x/b)^2 = 1
+        const X = 60 + bb * Math.sinh(u);
+        const Y = cy0 + sgn * a * Math.cosh(u);
+        if (X < 0 || X > W || Y < -50 || Y > H + 50) { started = false; continue; }
+        if (!started) { cx.moveTo(X, Y); started = true; } else cx.lineTo(X, Y);
+      }
+      cx.stroke();
+    }
+  }
+  cx.setLineDash([]);
+}
+
+let last = null;
+function loop(now) {
+  if (last === null) last = now;
+  if (running) t += Math.min((now - last) / 1000, 0.05);
+  last = now;
+  if (running) render();
+  requestAnimationFrame(loop);
+}
+
+['lam', 'd'].forEach(id => $(id).addEventListener('input', setup));
+$('lines').addEventListener('change', () => { if (!running) render(); });
+function seg(id, fn) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    [...$(id).children].forEach(x => x.classList.toggle('on', x === b));
+    fn(b); setup();
+  });
+}
+seg('view', b => view = b.dataset.v);
+seg('phase', b => phase = +b.dataset.p);
+$('play').onclick = () => { running = !running; $('play').textContent = running ? '一時停止' : '再生'; };
+
+setup();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

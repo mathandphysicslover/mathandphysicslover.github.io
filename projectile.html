@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>空気抵抗があると45°が最遠じゃない？放物運動シミュレーション | 物理であそぶ</title>
+<meta name="description" content="空気抵抗のある放物運動をシミュレーションで比較。速度に比例する抵抗・速度の2乗に比例する抵抗で、軌道や最も遠くまで飛ぶ角度がどう変わるかを高校〜大学物理の範囲で解説します。">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})"></script>
+</head>
+<body>
+<header class="site-header"><div class="in"><a class="logo" href="./">物理で<span>あそぶ</span></a><nav><a href="./#list">教材一覧</a><a href="about.html">このサイトについて</a></nav></div></header>
+
+<main><article class="article">
+  <div class="crumb"><a href="./">トップ</a> › 力学</div>
+  <h1>空気抵抗があると45°が最遠じゃない？<br>放物運動シミュレーション</h1>
+  <div class="meta"><span class="tag mech">力学</span><span class="tag">高校物理</span><span class="tag">大学1年</span><span class="tag">微分方程式</span></div>
+
+  <p class="lead">「ボールを最も遠くへ投げるには45°」と高校で習います。でもそれは<strong>空気抵抗がないとき</strong>の話。抵抗を入れると軌道はどう変わり、最も遠くへ飛ぶ角度はどうなるのでしょうか。</p>
+
+  <nav class="toc"><b>目次</b><ol>
+    <li><a href="#sim">シミュレーション</a></li>
+    <li><a href="#nodrag">抵抗がないとき：おなじみの放物線</a></li>
+    <li><a href="#linear">速度に比例する抵抗</a></li>
+    <li><a href="#quad">速度の2乗に比例する抵抗</a></li>
+    <li><a href="#angle">最も遠くへ飛ぶ角度</a></li>
+  </ol></nav>
+
+  <div class="sim" id="sim">
+    <canvas id="traj" width="720" height="360"></canvas>
+    <div class="legend"><i style="background:#9aa1ad"></i>抵抗なし<i style="background:var(--mech)"></i>抵抗あり</div>
+    <div class="controls">
+      <div><label>初速 $v_0$：<b id="v0V"></b> m/s</label><input id="v0" type="range" min="5" max="50" value="30"></div>
+      <div><label>投げ上げ角 $\theta$：<b id="angV"></b>°</label><input id="ang" type="range" min="5" max="85" value="45"></div>
+      <div><label>抵抗の種類</label>
+        <div class="seg" id="mode"><button data-m="lin" class="on">速度に比例</button><button data-m="quad">速度の2乗に比例</button></div></div>
+      <div><label>抵抗の強さ：<b id="kV"></b></label><input id="k" type="range" min="0" max="100" value="40"></div>
+    </div>
+    <div class="btns"><button id="fire" class="primary">投げる</button><button id="best">最遠の角度にする</button></div>
+    <div class="readout">
+      <div><b id="rR"></b><span>飛距離 [m]</span></div>
+      <div><b id="rH"></b><span>最高点 [m]</span></div>
+      <div><b id="rT"></b><span>滞空時間 [s]</span></div>
+      <div><b id="r0"></b><span>抵抗なしの飛距離 [m]</span></div>
+    </div>
+    <canvas id="rangeplot" width="720" height="200"></canvas>
+    <div class="legend">下のグラフ：投げ上げ角と飛距離の関係（▼が最遠の角度）</div>
+  </div>
+
+  <div class="try"><b>やってみよう</b><ul>
+    <li>抵抗の強さを 0 にして、45° が一番遠くまで飛ぶことを確かめる。</li>
+    <li>抵抗を強くすると、下のグラフの山（▼）が左にずれていく様子を見る。</li>
+    <li>抵抗ありの軌道は左右対称ではありません。上りと下りで何が違うでしょう？</li>
+  </ul></div>
+
+  <h2 id="nodrag">抵抗がないとき：おなじみの放物線</h2>
+  <p>水平方向を $x$、鉛直上向きを $y$ とすると、運動方程式は $m\ddot x = 0,\ m\ddot y = -mg$。初速 $v_0$、角度 $\theta$ で投げると</p>
+  $$ x = v_0\cos\theta\, t,\qquad y = v_0\sin\theta\, t - \tfrac12 g t^2 $$
+  <p>着地するまでの時間は $t = 2v_0\sin\theta/g$ なので、飛距離は</p>
+  $$ R_0 = \frac{v_0^2 \sin 2\theta}{g} $$
+  <p>$\sin 2\theta$ が最大になるのは $2\theta = 90^\circ$、つまり $\theta = 45^\circ$。軌道は頂点に対して左右対称です。</p>
+
+  <div class="ad">広告スペース</div>
+
+  <h2 id="linear">速度に比例する抵抗</h2>
+  <p>ゆっくり動く小さな物体（霧の粒、油の中の球など）では、抵抗力が速度に比例します（<strong>粘性抵抗</strong>）。</p>
+  $$ m\frac{d\vec v}{dt} = m\vec g - b\vec v $$
+  <p>$k = b/m$ とおくと、$x$ と $y$ が分かれて解けます。たとえば $x$ 方向は $\dot v_x = -k v_x$ なので $v_x = v_0\cos\theta\,e^{-kt}$。積分して</p>
+  $$ x(t) = \frac{v_0\cos\theta}{k}\left(1-e^{-kt}\right) $$
+  <p>$t\to\infty$ でも $x$ は $v_0\cos\theta/k$ を超えません。つまり<strong>どんなに長く飛んでも越えられない壁</strong>があり、下りの軌道はだんだん垂直に近づきます。これが軌道が左右非対称になる理由です。</p>
+  <p>鉛直方向は $\dot v_y = -g - k v_y$ から</p>
+  $$ v_y(t) = \left(v_0\sin\theta + \frac gk\right)e^{-kt} - \frac gk $$
+  <p>十分時間がたつと $v_y \to -g/k$。これが<strong>終端速度</strong>です。</p>
+
+  <details><summary>（大学向け）$k$ が小さいときの近似</summary>
+  <p>$e^{-kt}\approx 1-kt+\tfrac12k^2t^2$ と展開すると、$x \approx v_0\cos\theta\,(t - \tfrac12 k t^2)$。抵抗がないときの結果に、$k$ に比例する補正が付いた形になります。こうした「小さいパラメータで展開して補正を求める」手法を<strong>摂動論</strong>といい、物理のいろいろな場面で使われます。</p>
+  </details>
+
+  <h2 id="quad">速度の2乗に比例する抵抗</h2>
+  <p>野球のボールのように、空気中をある程度速く動く物体では、抵抗が速さの2乗に比例します（<strong>慣性抵抗</strong>）。</p>
+  $$ \frac{d\vec v}{dt} = \vec g - c\,|\vec v|\,\vec v,\qquad c = \frac{\rho C_D A}{2m} $$
+  <p>$\rho$ は空気の密度、$A$ は断面積、$C_D$ は抵抗係数です。$|\vec v|=\sqrt{v_x^2+v_y^2}$ が入るので $x$ と $y$ が絡み合い、<strong>手計算では解けません</strong>。そこでこのシミュレーションでは、運動方程式を細かい時間刻みで少しずつ進める<strong>数値計算</strong>（4次のルンゲ＝クッタ法）で軌道を求めています。</p>
+  <div class="note"><b>💡 目安</b>硬式野球のボールは $c \approx 0.005\ \mathrm{m^{-1}}$ 程度。スライダーの強さ 10 くらいに当たります。初速 40 m/s（時速144 km）で投げると、抵抗なしなら160 m以上飛ぶはずが、実際はかなり手前に落ちます。</div>
+
+  <div class="ad">広告スペース</div>
+
+  <h2 id="angle">最も遠くへ飛ぶ角度</h2>
+  <p>シミュレーションの下のグラフを見ると、抵抗を強くするほど最遠の角度が <strong>45° より小さく</strong>なることがわかります。</p>
+  <p>理由は直感的に説明できます。抵抗があると、長く飛んでいるほど水平方向の速度がどんどん削られていきます。高く投げると滞空時間が長くなり、そのぶん損をするので、<strong>少し低めに投げて早く着地させた方が得</strong>になるのです。</p>
+  <p>実際、陸上競技の砲丸投げでは、放つ高さや人体の構造の影響もあって 40° 前後で投げるのが良いとされています。</p>
+
+  <div class="try"><b>考えてみよう</b><ul>
+    <li>速度に比例する抵抗で、$k\to\infty$ の極限では最遠の角度はどうなる？</li>
+    <li>崖の上から投げる場合、抵抗がなくても最適角度は45°より小さくなります。なぜでしょう？</li>
+  </ul></div>
+
+  <section class="related">
+    <h2>関連する教材</h2>
+    <div class="cards">
+      <a class="card" href="pendulum.html"><span class="tag mech">力学</span><h3>振り子の周期は本当に一定？</h3><p>小角近似と厳密解を比べて、大きく振ると周期が延びる理由を見る。</p></a>
+      <a class="card" href="lorentz.html"><span class="tag em">電磁気</span><h3>電場と磁場の中の荷電粒子</h3><p>円運動とE×Bドリフトを数値計算で追いかける。</p></a>
+    </div>
+  </section>
+</article></main>
+
+<footer class="site-footer">© 2026 物理であそぶ<br><a href="about.html">このサイトについて</a><a href="privacy.html">プライバシーポリシー・免責事項</a></footer>
+
+<script>
+(() => {
+const g = 9.8;
+const $ = id => document.getElementById(id);
+const tc = $('traj'), tx = tc.getContext('2d');
+const rc = $('rangeplot'), rx = rc.getContext('2d');
+let mode = 'lin';
+let path = [], ideal = [], anim = 0, animStart = null, curves = null;
+
+function dragCoef() {
+  const s = +$('k').value / 100;
+  return mode === 'lin' ? s * 1.0 : s * 0.05;
+}
+function accel(vx, vy, k) {
+  if (mode === 'lin') return [-k * vx, -g - k * vy];
+  const sp = Math.hypot(vx, vy);
+  return [-k * sp * vx, -g - k * sp * vy];
+}
+// RK4 で着地まで計算。軌道点の配列 [t, x, y] を返す
+function simulate(v0, deg, k, store = true) {
+  const th = deg * Math.PI / 180;
+  let x = 0, y = 0, vx = v0 * Math.cos(th), vy = v0 * Math.sin(th), t = 0;
+  const dt = 0.002, pts = store ? [[0, 0, 0]] : null;
+  let ymax = 0;
+  for (let i = 0; i < 200000; i++) {
+    const [a1x, a1y] = accel(vx, vy, k);
+    const [a2x, a2y] = accel(vx + a1x*dt/2, vy + a1y*dt/2, k);
+    const [a3x, a3y] = accel(vx + a2x*dt/2, vy + a2y*dt/2, k);
+    const [a4x, a4y] = accel(vx + a3x*dt, vy + a3y*dt, k);
+    const nx = x + dt * (vx + (vx + a1x*dt/2)*2 + (vx + a2x*dt/2)*2 + (vx + a3x*dt)) / 6;
+    const ny = y + dt * (vy + (vy + a1y*dt/2)*2 + (vy + a2y*dt/2)*2 + (vy + a3y*dt)) / 6;
+    vx += dt * (a1x + 2*a2x + 2*a3x + a4x) / 6;
+    vy += dt * (a1y + 2*a2y + 2*a3y + a4y) / 6;
+    t += dt;
+    if (ny < 0) { // 線形補間で着地点を求める
+      const f = y / (y - ny);
+      const X = x + (nx - x) * f, T = t - dt + dt * f;
+      if (store) pts.push([T, X, 0]);
+      return { pts, R: X, H: ymax, T };
+    }
+    x = nx; y = ny; ymax = Math.max(ymax, y);
+    if (store && i % 5 === 0) pts.push([t, x, y]);
+  }
+  return { pts, R: x, H: ymax, T: t };
+}
+
+function update() {
+  const v0 = +$('v0').value, ang = +$('ang').value, k = dragCoef();
+  $('v0V').textContent = v0;
+  $('angV').textContent = ang;
+  $('kV').textContent = mode === 'lin' ? `k = ${k.toFixed(2)} s⁻¹` : `c = ${k.toFixed(4)} m⁻¹`;
+  const r = simulate(v0, ang, k);
+  const r0 = simulate(v0, ang, 0);
+  path = r.pts; ideal = r0.pts;
+  $('rR').textContent = r.R.toFixed(1);
+  $('rH').textContent = r.H.toFixed(1);
+  $('rT').textContent = r.T.toFixed(2);
+  $('r0').textContent = r0.R.toFixed(1);
+  // 角度-飛距離カーブ
+  const A = [], B = [];
+  for (let a = 1; a <= 89; a += 1) {
+    A.push([a, simulate(v0, a, k, false).R]);
+    B.push([a, v0 * v0 * Math.sin(2 * a * Math.PI / 180) / g]);
+  }
+  curves = { A, B };
+  animStart = null; anim = 1;
+  draw(); drawRange();
+}
+
+function view() {
+  const v0 = +$('v0').value;
+  const xmax = v0 * v0 / g * 1.08, ymax = v0 * v0 / (2 * g) * 1.15;
+  const W = tc.width, H = tc.height, pad = 30;
+  const s = Math.min((W - pad - 14) / xmax, (H - pad - 14) / ymax);
+  return { s, ox: pad, oy: H - pad, xmax, ymax };
+}
+function niceStep(range) {
+  const r = range / 6, p = Math.pow(10, Math.floor(Math.log10(r)));
+  for (const m of [1, 2, 5, 10]) if (m * p >= r) return m * p;
+}
+function draw(progress = 1) {
+  const W = tc.width, H = tc.height;
+  const { s, ox, oy, xmax } = view();
+  tx.clearRect(0, 0, W, H);
+  // 目盛り
+  const st = niceStep(xmax);
+  tx.strokeStyle = '#e3e6ec'; tx.fillStyle = '#9aa1ad'; tx.font = '12px system-ui'; tx.lineWidth = 1;
+  for (let v = 0; ox + v * s < W; v += st) {
+    tx.beginPath(); tx.moveTo(ox + v * s, 10); tx.lineTo(ox + v * s, oy); tx.stroke();
+    tx.fillText(v, ox + v * s - 4, oy + 16);
+  }
+  for (let v = st; oy - v * s > 10; v += st) {
+    tx.beginPath(); tx.moveTo(ox, oy - v * s); tx.lineTo(W, oy - v * s); tx.stroke();
+    tx.fillText(v, 4, oy - v * s + 4);
+  }
+  tx.fillText('[m]', W - 30, oy + 16);
+  tx.strokeStyle = '#1d2433'; tx.lineWidth = 2;
+  tx.beginPath(); tx.moveTo(0, oy); tx.lineTo(W, oy); tx.stroke();
+  // 抵抗なし
+  tx.strokeStyle = '#9aa1ad'; tx.setLineDash([6, 5]); tx.lineWidth = 2;
+  tx.beginPath(); ideal.forEach((p, i) => i ? tx.lineTo(ox + p[1]*s, oy - p[2]*s) : tx.moveTo(ox + p[1]*s, oy - p[2]*s)); tx.stroke();
+  tx.setLineDash([]);
+  // 抵抗あり（アニメーション）
+  const tEnd = path[path.length - 1][0] * progress;
+  tx.strokeStyle = '#2563eb'; tx.lineWidth = 2.5;
+  tx.beginPath();
+  let last = path[0];
+  for (const p of path) { if (p[0] > tEnd) break; tx.lineTo(ox + p[1]*s, oy - p[2]*s); last = p; }
+  tx.stroke();
+  tx.fillStyle = '#2563eb';
+  tx.beginPath(); tx.arc(ox + last[1]*s, oy - last[2]*s, 7, 0, 2*Math.PI); tx.fill();
+}
+function drawRange() {
+  const W = rc.width, H = rc.height, pl = 40, pb = 26, pt = 14;
+  rx.clearRect(0, 0, W, H);
+  const { A, B } = curves;
+  const ymax = Math.max(...B.map(p => p[1])) * 1.1;
+  const X = a => pl + (a - 0) / 90 * (W - pl - 10);
+  const Y = r => H - pb - r / ymax * (H - pb - pt);
+  rx.strokeStyle = '#e3e6ec'; rx.fillStyle = '#9aa1ad'; rx.font = '12px system-ui'; rx.lineWidth = 1;
+  for (const a of [0, 15, 30, 45, 60, 75, 90]) {
+    rx.beginPath(); rx.moveTo(X(a), pt); rx.lineTo(X(a), H - pb); rx.stroke();
+    rx.fillText(a + '°', X(a) - 8, H - 8);
+  }
+  rx.fillText('飛距離', 2, 12);
+  const line = (arr, col, dash) => {
+    rx.strokeStyle = col; rx.lineWidth = 2; rx.setLineDash(dash);
+    rx.beginPath(); arr.forEach((p, i) => i ? rx.lineTo(X(p[0]), Y(p[1])) : rx.moveTo(X(p[0]), Y(p[1]))); rx.stroke();
+    rx.setLineDash([]);
+  };
+  line(B, '#9aa1ad', [6, 5]);
+  line(A, '#2563eb', []);
+  const best = A.reduce((m, p) => p[1] > m[1] ? p : m);
+  rx.fillStyle = '#2563eb';
+  rx.beginPath(); rx.moveTo(X(best[0]), Y(best[1]) - 4); rx.lineTo(X(best[0]) - 6, Y(best[1]) - 14); rx.lineTo(X(best[0]) + 6, Y(best[1]) - 14); rx.fill();
+  rx.fillText(best[0] + '°', X(best[0]) + 8, Y(best[1]) - 6);
+  // 現在の角度
+  const a = +$('ang').value;
+  rx.strokeStyle = '#ea7a17'; rx.lineWidth = 1.5;
+  rx.beginPath(); rx.moveTo(X(a), pt); rx.lineTo(X(a), H - pb); rx.stroke();
+  bestAngle = best[0];
+}
+let bestAngle = 45;
+
+function loop(now) {
+  if (anim) {
+    if (animStart === null) animStart = now;
+    const T = path[path.length - 1][0];
+    const dur = Math.min(Math.max(T, 1.2), 4) * 1000; // 実時間に近い速さ（最大4秒）
+    const p = Math.min((now - animStart) / dur, 1);
+    draw(p);
+    if (p >= 1) anim = 0;
+  }
+  requestAnimationFrame(loop);
+}
+
+['v0', 'ang', 'k'].forEach(id => $(id).addEventListener('input', update));
+$('mode').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  mode = b.dataset.m;
+  [...$('mode').children].forEach(x => x.classList.toggle('on', x === b));
+  update();
+});
+$('fire').onclick = () => { animStart = null; anim = 1; };
+$('best').onclick = () => { $('ang').value = bestAngle; update(); };
+
+update();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

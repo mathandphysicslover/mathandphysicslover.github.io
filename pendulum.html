@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>振り子の周期は本当に一定？ | 物理であそぶ</title>
+<meta name="description" content="単振り子の周期は振れ幅によらない…は本当？小角近似と厳密解をシミュレーションで比べてみます。">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})"></script>
+</head>
+<body>
+<header class="site-header"><div class="in"><a class="logo" href="./">物理で<span>あそぶ</span></a><nav><a href="./#list">教材一覧</a><a href="about.html">このサイトについて</a></nav></div></header>
+<main><article class="article">
+  <div class="crumb"><a href="./">トップ</a> › 力学</div>
+  <h1>振り子の周期は本当に一定？<br>— 大きく振ると遅れていく話</h1>
+  <div class="meta"><span class="tag mech">力学</span><span class="tag">高校物理</span><span class="tag">大学1年</span></div>
+
+  <p class="lead">高校物理で「単振り子の周期は $T = 2\pi\sqrt{L/g}$ で、振れ幅によらない」と習います。でもこれ、実は<strong>近似</strong>です。振れ幅を大きくすると何が起きるか、下のシミュレーションで確かめてみましょう。</p>
+
+  <div class="sim" id="sim">
+    <canvas id="pend" width="720" height="380"></canvas>
+    <div class="legend"><i style="background:var(--exact)"></i>本当の運動（数値計算）<i style="background:var(--approx)"></i>近似式 $\theta_0\cos\omega t$</div>
+    <canvas id="graph" width="720" height="170"></canvas>
+    <div class="controls">
+      <div><label>振れ幅 $\theta_0$：<span id="ampV"></span>°</label><input id="amp" type="range" min="5" max="175" value="60"></div>
+      <div><label>糸の長さ $L$：<span id="lenV"></span> m</label><input id="len" type="range" min="0.2" max="2" step="0.1" value="1"></div>
+    </div>
+    <div class="btns"><button id="play" class="primary">一時停止</button><button id="reset">リセット</button></div>
+    <div class="readout">
+      <div><b id="tA"></b><span>近似の周期 [s]</span></div>
+      <div><b id="tE"></b><span>本当の周期 [s]</span></div>
+      <div><b id="dev"></b><span>ずれ</span></div>
+    </div>
+  </div>
+
+  <h2>まず遊んでみよう</h2>
+  <ul>
+    <li>振れ幅 10° くらい：2つの振り子はほぼ重なったまま。</li>
+    <li>振れ幅 60°：だんだん青（本当の運動）が遅れていきます。</li>
+    <li>振れ幅 170°：ほぼ真上から落とすと、青はなかなか動き出さず、周期は近似の何倍にもなります。</li>
+  </ul>
+
+  <h2>運動方程式</h2>
+  <p>糸の長さ $L$、鉛直からの角度を $\theta$ とすると、おもりにはたらく接線方向の力は $-mg\sin\theta$ なので</p>
+  $$ mL\ddot\theta = -mg\sin\theta \quad\Longrightarrow\quad \ddot\theta = -\frac{g}{L}\sin\theta $$
+  <p>となります。$\sin\theta$ が入っているせいで、この方程式は初等関数では解けません。</p>
+
+  <h2>小角近似：$\sin\theta \approx \theta$</h2>
+  <p>$\theta$ が小さいときは $\sin\theta \approx \theta$ と近似できて、</p>
+  $$ \ddot\theta = -\omega^2\theta,\qquad \omega=\sqrt{g/L} $$
+  <p>という単振動の式になります。解は $\theta = \theta_0\cos\omega t$、周期は $T_0 = 2\pi\sqrt{L/g}$。確かに振れ幅 $\theta_0$ が入っていません。これがオレンジの振り子です。</p>
+
+  <div class="note">💡 「周期が振れ幅によらない」（等時性）のは、<strong>復元力が変位に比例する</strong>ときだけの性質です。$\sin\theta$ は $\theta$ が大きいほど $\theta$ より小さくなる＝復元力が弱くなるので、大きく振ると戻りが遅くなります。</div>
+
+  <div class="ad">広告スペース</div>
+
+  <h2>本当の周期はどれくらい？</h2>
+  <p>エネルギー保存から積分を組み立てると、本当の周期は第1種完全楕円積分 $K(k)$ を使って</p>
+  $$ T = \frac{4}{\omega}K\!\left(\sin\frac{\theta_0}{2}\right) \approx T_0\left(1+\frac{\theta_0^2}{16}+\cdots\right) $$
+  <p>と書けます。シミュレーションの「本当の周期」はこの式で計算しています。目安を表にすると：</p>
+  <div class="tablewrap"><table>
+    <tr><th>振れ幅</th><th>10°</th><th>30°</th><th>60°</th><th>90°</th><th>150°</th></tr>
+    <tr><td>$T/T_0$</td><td>1.002</td><td>1.017</td><td>1.073</td><td>1.180</td><td>1.76</td></tr>
+  </table></div>
+  <p>30° でも2%弱しかずれないので、教科書の近似は実用上かなり優秀です。一方、90° を超えると近似はあてになりません。</p>
+
+  <h2>もっと考えたい人へ</h2>
+  <ul>
+    <li>ちょうど 180°（真上）から放すと、周期はどうなるでしょう？（スライダーを 175° にして予想してみよう）</li>
+    <li>柱時計の振り子が小さくしか振れないのはなぜ？</li>
+    <li>このシミュは「ルンゲ＝クッタ法」で運動方程式を数値的に解いています。Pythonで書くとどうなるか、別の記事で扱う予定です。</li>
+  </ul>
+  <section class="related">
+    <h2>関連する教材</h2>
+    <div class="cards">
+      <a class="card" href="projectile.html"><span class="tag mech">力学</span><h3>空気抵抗があると45°が最遠じゃない？</h3><p>抵抗のある放物運動と最適な投げ上げ角。</p></a>
+      <a class="card" href="lorentz.html"><span class="tag em">電磁気</span><h3>電場と磁場の中の荷電粒子</h3><p>円運動とE×Bドリフトを数値計算で追いかける。</p></a>
+    </div>
+  </section>
+</article></main>
+<footer class="site-footer">© 2026 物理であそぶ<br><a href="about.html">このサイトについて</a><a href="privacy.html">プライバシーポリシー・免責事項</a></footer>
+
+<script>
+const g = 9.8;
+const $ = id => document.getElementById(id);
+const pc = $('pend'), px = pc.getContext('2d');
+const gc = $('graph'), gx = gc.getContext('2d');
+
+let th0, L, w, th, om, t, hist, running = true;
+
+// 第1種完全楕円積分 K(k)（算術幾何平均）
+function ellipK(k) {
+  let a = 1, b = Math.sqrt(1 - k * k);
+  for (let i = 0; i < 30; i++) { const an = (a + b) / 2; b = Math.sqrt(a * b); a = an; }
+  return Math.PI / (2 * a);
+}
+
+function reset() {
+  th0 = +$('amp').value * Math.PI / 180;
+  L = +$('len').value;
+  w = Math.sqrt(g / L);
+  th = th0; om = 0; t = 0; hist = [];
+  $('ampV').textContent = $('amp').value;
+  $('lenV').textContent = L.toFixed(1);
+  const T0 = 2 * Math.PI / w;
+  const T = 4 / w * ellipK(Math.sin(th0 / 2));
+  $('tA').textContent = T0.toFixed(3);
+  $('tE').textContent = T.toFixed(3);
+  $('dev').textContent = '+' + ((T / T0 - 1) * 100).toFixed(1) + '%';
+}
+
+// RK4 で θ'' = -(g/L) sinθ を1ステップ進める
+function step(dt) {
+  const f = (a) => -w * w * Math.sin(a);
+  const k1t = om,               k1o = f(th);
+  const k2t = om + dt/2 * k1o,  k2o = f(th + dt/2 * k1t);
+  const k3t = om + dt/2 * k2o,  k3o = f(th + dt/2 * k2t);
+  const k4t = om + dt * k3o,    k4o = f(th + dt * k3t);
+  th += dt / 6 * (k1t + 2*k2t + 2*k3t + k4t);
+  om += dt / 6 * (k1o + 2*k2o + 2*k3o + k4o);
+  t += dt;
+}
+
+function drawBob(cx, cy, r, a, color, dashed) {
+  const x = cx + r * Math.sin(a), y = cy + r * Math.cos(a);
+  px.strokeStyle = color; px.lineWidth = 2.5;
+  px.setLineDash(dashed ? [6, 5] : []);
+  px.beginPath(); px.moveTo(cx, cy); px.lineTo(x, y); px.stroke();
+  px.setLineDash([]);
+  px.fillStyle = color;
+  px.beginPath(); px.arc(x, y, 14, 0, 2 * Math.PI); px.fill();
+}
+
+function draw() {
+  const W = pc.width, H = pc.height, cx = W / 2, cy = H / 2;
+  const r = 70 + 90 * (L / 2);
+  px.clearRect(0, 0, W, H);
+  px.fillStyle = '#1d2433'; px.fillRect(cx - 40, cy - 3, 80, 6);
+  const thA = th0 * Math.cos(w * t);
+  drawBob(cx, cy, r, thA, 'rgba(234,122,23,0.85)', true);
+  drawBob(cx, cy, r, th, '#2563eb', false);
+  px.fillStyle = '#5b6475'; px.font = '16px system-ui';
+  px.fillText('t = ' + t.toFixed(1) + ' s', 14, 26);
+
+  // θ(t) グラフ（直近10秒）
+  const GW = gc.width, GH = gc.height, span = 10;
+  gx.clearRect(0, 0, GW, GH);
+  gx.strokeStyle = '#d5d9e0'; gx.lineWidth = 1;
+  gx.beginPath(); gx.moveTo(0, GH/2); gx.lineTo(GW, GH/2); gx.stroke();
+  const t0 = Math.max(0, t - span);
+  const X = s => (s - t0) / span * GW, Y = a => GH/2 - a / Math.PI * (GH/2 - 8);
+  for (const [key, col] of [['a', '#ea7a17'], ['e', '#2563eb']]) {
+    gx.strokeStyle = col; gx.lineWidth = 2; gx.beginPath();
+    hist.forEach((p, i) => { const y = Y(p[key]); i ? gx.lineTo(X(p.t), y) : gx.moveTo(X(p.t), y); });
+    gx.stroke();
+  }
+  gx.fillStyle = '#5b6475'; gx.font = '13px system-ui';
+  gx.fillText('θ(t)', 8, 16);
+}
+
+let last = null;
+function loop(now) {
+  if (last === null) last = now;
+  const elapsed = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  if (running) {
+    const n = 20, dt = elapsed / n;
+    for (let i = 0; i < n; i++) step(dt);
+    hist.push({ t, e: th, a: th0 * Math.cos(w * t) });
+    while (hist.length && hist[0].t < t - 10) hist.shift();
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+$('amp').oninput = reset;
+$('len').oninput = reset;
+$('reset').onclick = reset;
+$('play').onclick = () => { running = !running; $('play').textContent = running ? '一時停止' : '再生'; };
+
+reset();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
