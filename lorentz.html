@@ -152,8 +152,8 @@ function buildField() {
   for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
     if ((i + j) % 2) continue;
     const a = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(i * spacing, -spacing * 0.2, j * spacing), spacing * 1.1, 0x9333ea, spacing * 0.22, spacing * 0.12);
-    a.line.material.transparent = true; a.line.material.opacity = 0.35;
-    a.cone.material.transparent = true; a.cone.material.opacity = 0.35;
+    a.line.material.transparent = true; a.line.material.opacity = 0.25;
+    a.cone.material.transparent = true; a.cone.material.opacity = 0.25;
     bArrows.add(a);
   }
   scene.add(bArrows);
@@ -171,13 +171,14 @@ function buildField() {
 
 function makeParticle(q) {
   const col = q > 0 ? 0xdc2626 : 0x2563eb;
-  const r = Math.max(0.06, size * 0.035);
+  const r = Math.max(0.07, size * 0.045);
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 }));
   const pos = new Float32Array(MAX * 3);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setDrawRange(0, 0);
   const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: col }));
+  line.frustumCulled = false; // 軌跡は毎フレーム伸びるので、視野外判定で消えないようにする
   scene.add(mesh, line);
   return { q, x: 0, y: 0, z: 0, vx: vp, vy: 0, vz, mesh, line, pos, n: 0 };
 }
@@ -203,7 +204,7 @@ function reset() {
 }
 
 function setView(c) {
-  const d = size * 3.3;
+  const d = size * 2.7;
   controls.target.set(0, size * 0.3, 0);
   const t = controls.target;
   if (c === 'top') camera.position.set(t.x, t.y + d * 1.2, t.z + 0.001);
