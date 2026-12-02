@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>惑星を指で投げる：ケプラー軌道と円・楕円・放物線・双曲線 | 物理であそぶ</title>
+<meta name="description" content="太陽のまわりに惑星を指で投げて、円・楕円・放物線・双曲線の軌道をつくってみよう。面積速度一定（ケプラー第2法則）、エネルギーと軌道の形、第一・第二宇宙速度をシミュレーションで確かめます。">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})"></script>
+<style>
+  #orbit { background: #0b1226; cursor: crosshair; }
+</style>
+</head>
+<body>
+<header class="site-header"><div class="in"><a class="logo" href="./">物理で<span>あそぶ</span></a><nav><a href="./#list">教材一覧</a><a href="about.html">このサイトについて</a></nav></div></header>
+<main><article class="article">
+  <div class="crumb"><a href="./">トップ</a> › 力学</div>
+  <h1>惑星を指で投げる<br>— ケプラー軌道と円・楕円・放物線・双曲線</h1>
+  <div class="meta"><span class="tag mech">力学</span><span class="tag">高校物理</span><span class="tag">大学1年</span></div>
+
+  <p class="lead">惑星の軌道は楕円だ、とよく言われます。でも、太陽の重力のもとでできる軌道は楕円だけではありません。<strong>同じ場所から投げても、速さと向きしだいで円・楕円・放物線・双曲線</strong>に分かれます。下の宇宙で、実際に惑星を投げて確かめてみましょう。</p>
+
+  <div class="sim">
+    <canvas id="orbit" width="720" height="480"></canvas>
+    <div class="legend"><i style="background:#ffd166"></i>太陽<i style="background:#7cc4ff"></i>惑星の軌跡<i style="background:#c9d2e3"></i>予想される軌道（点線）</div>
+    <div class="controls">
+      <div><label>時間の速さ：<b id="spdV"></b> 倍</label><input id="spd" type="range" min="0.25" max="3" step="0.25" value="1"></div>
+      <div><label>計算方法</label><div class="seg" id="method"><button data-m="lf" class="on">リープフロッグ法</button><button data-m="eu">オイラー法</button></div></div>
+    </div>
+    <div class="btns">
+      <button id="play" class="primary">一時停止</button>
+      <button data-p="circle">円</button>
+      <button data-p="ellipse">楕円</button>
+      <button data-p="parabola">放物線</button>
+      <button data-p="hyperbola">双曲線</button>
+      <button id="area">面積の扇形：表示</button>
+    </div>
+    <div class="readout">
+      <div><b id="shape">—</b><span>軌道の形</span></div>
+      <div><b id="ecc">—</b><span>離心率 $e$</span></div>
+      <div><b id="ene">—</b><span>力学的エネルギー $E$</span></div>
+      <div><b id="vr">—</b><span>速さ ÷ 円軌道の速さ</span></div>
+      <div><b id="per">—</b><span>周期 $T$</span></div>
+    </div>
+  </div>
+
+  <div class="try"><b>遊び方</b>
+    <ul>
+      <li>宇宙の好きな場所に指（マウス）を置き、<strong>投げたい向きにドラッグして離す</strong>と、そこから惑星が飛び出します。</li>
+      <li>ドラッグ中は、<span style="color:#2a9d6f">緑の円</span>（円軌道の速さ）と<span style="color:#d0473b">赤の円</span>（脱出速度）が出ます。矢印の先が緑の円の上なら円に近く、赤の円より外なら二度と戻ってきません。</li>
+      <li>点線は「この投げ方ならこうなる」という予想軌道です。離す前に形が分かります。</li>
+    </ul>
+  </div>
+
+  <h2>まず遊んでみよう</h2>
+  <ul>
+    <li><b>同じ場所から、だんだん速く投げる：</b>円 → 細長い楕円 → 放物線 → 双曲線と変わっていきます。境目は「円軌道の速さの $\sqrt2 \approx 1.41$ 倍」です。</li>
+    <li><b>同じ速さで、向きだけ変える：</b>軌道の形は変わるのに、<strong>周期は変わりません</strong>。読み取り欄の $T$ を見比べてみてください。</li>
+    <li><b>「面積の扇形」を表示：</b>同じ時間ごとに塗り分けた扇形は、太陽の近くでは太く短く、遠くでは細く長くなりますが、<strong>面積はすべて同じ</strong>です。</li>
+  </ul>
+
+  <h2>運動方程式</h2>
+  <p>太陽（質量 $M$）は動かないとし、惑星（質量 $m$）の位置ベクトルを $\vec r$ とします。万有引力の法則から</p>
+  $$ m\ddot{\vec r} = -\frac{GMm}{r^2}\,\frac{\vec r}{r} $$
+  <p>です。シミュレーションでは単位を選んで $GM=1$ としています。この式は2次元の連立微分方程式ですが、うまい<strong>保存量</strong>が2つあるおかげで、軌道の形を紙と鉛筆で求められます。</p>
+
+  <h2>保存量その1：角運動量とケプラー第2法則</h2>
+  <p>万有引力はいつも太陽の方を向く<strong>中心力</strong>なので、太陽のまわりの力のモーメントはゼロです。したがって角運動量</p>
+  $$ \vec L = m\,\vec r\times\dot{\vec r} $$
+  <p>は保存します。惑星が短い時間 $dt$ に掃く三角形の面積は $\frac12|\vec r\times\dot{\vec r}|\,dt$ なので、</p>
+  $$ \frac{dS}{dt} = \frac{L}{2m} = \text{一定} $$
+  <p>となります。これがケプラーの第2法則（面積速度一定）です。扇形の面積が同じになるのは、引力が中心を向いているからで、<strong>力が距離の2乗に反比例することは使っていません</strong>。</p>
+
+  <div class="ad">広告スペース</div>
+
+  <h2>保存量その2：エネルギーと軌道の形</h2>
+  <p>力学的エネルギー（ここでは質量あたり）</p>
+  $$ E = \frac12 v^2 - \frac{GM}{r} $$
+  <p>も保存します。この符号で、惑星が戻ってくるかどうかが決まります。</p>
+  <div class="tablewrap"><table>
+    <tr><th>エネルギー</th><th>軌道</th><th>離心率</th><th>戻ってくる？</th></tr>
+    <tr><td>$E&lt;0$（最小のとき）</td><td>円</td><td>$e=0$</td><td>はい</td></tr>
+    <tr><td>$E&lt;0$</td><td>楕円</td><td>$0&lt;e&lt;1$</td><td>はい</td></tr>
+    <tr><td>$E=0$</td><td>放物線</td><td>$e=1$</td><td>いいえ</td></tr>
+    <tr><td>$E&gt;0$</td><td>双曲線</td><td>$e&gt;1$</td><td>いいえ</td></tr>
+  </table></div>
+  <p>実際、太陽を焦点とする極座標で軌道を表すと、どの場合も同じ式</p>
+  $$ r(\theta) = \frac{p}{1+e\cos\theta},\qquad p = \frac{h^2}{GM},\qquad e = \sqrt{1+\frac{2Eh^2}{(GM)^2}} $$
+  <p>になります（$h = L/m$ は面積速度の2倍）。円・楕円・放物線・双曲線は、どれも円錐を平面で切った断面＝<strong>円錐曲線</strong>の仲間で、$e$ が違うだけなのです。</p>
+
+  <details><summary>導出（ビネの式）</summary>
+    <p>極座標で $u = 1/r$ とおき、角運動量保存 $r^2\dot\theta = h$ を使って時間微分を $\theta$ 微分に書き換えると、動径方向の運動方程式は</p>
+    $$ \frac{d^2u}{d\theta^2} + u = \frac{GM}{h^2} $$
+    <p>という、定数の力がかかった単振動の式になります。一般解は $u = \dfrac{GM}{h^2}\bigl(1 + e\cos(\theta-\theta_0)\bigr)$ で、これを $r$ に戻すと上の式です。$e$ はエネルギー保存の式に代入すると求まります。</p>
+  </details>
+
+  <h2>円軌道の速さと脱出速度</h2>
+  <p>距離 $r$ で円軌道になる速さは、遠心力と引力のつり合い $v^2/r = GM/r^2$ から</p>
+  $$ v_c = \sqrt{\frac{GM}{r}} $$
+  <p>です。一方、$E=0$ になる速さ（脱出速度）は</p>
+  $$ v_e = \sqrt{\frac{2GM}{r}} = \sqrt2\,v_c $$
+  <p>です。地表の場合に計算すると $v_c \approx 7.9\ \text{km/s}$（第一宇宙速度）、$v_e \approx 11.2\ \text{km/s}$（第二宇宙速度）になります。シミュレーションの緑の円と赤の円は、この2つの速さを表しています。</p>
+  <div class="note">💡 脱出速度は<strong>向きによりません</strong>。エネルギーの式に速さ $v$ しか入っていないからです。赤の円より外なら、太陽に向かって投げない限り（衝突しない限り）どの向きでも二度と戻りません。</div>
+
+  <h2>周期と長半径：ケプラー第3法則</h2>
+  <p>楕円軌道の長半径を $a$ とすると、エネルギーは $a$ だけで決まり</p>
+  $$ E = -\frac{GM}{2a} $$
+  <p>周期は</p>
+  $$ T^2 = \frac{4\pi^2}{GM}\,a^3 $$
+  <p>となります（ケプラー第3法則）。<strong>同じ場所から同じ速さで投げれば、向きによらずエネルギーが同じなので、$a$ も周期も同じ</strong>です。「まず遊んでみよう」の2つ目はこれを確かめる実験でした。</p>
+
+  <h2>数値計算について：オイラー法だと惑星が逃げていく</h2>
+  <p>このシミュレーションは運動方程式を小さな時間刻みで数値的に解いています。計算方法を「オイラー法」に切り替えて、楕円軌道をしばらく回してみてください。軌道が少しずつ外側へ広がり、エネルギーが増えていくのが分かります。</p>
+  <p>オイラー法は「今の速度で位置を進め、今の加速度で速度を進める」という最も素朴な方法ですが、誤差が一方向にたまってエネルギーが保存しません。標準の<strong>リープフロッグ法</strong>（速度を半ステップずつずらして更新する方法）は、エネルギーの誤差が増え続けない性質（シンプレクティック性）をもつので、惑星を何周させても軌道が崩れません。天体の長時間計算でよく使われる方法です。</p>
+
+  <h2>もっと考えたい人へ</h2>
+  <ul>
+    <li>太陽のすぐそばをかすめる細長い楕円では、惑星の速さは近日点と遠日点で何倍違う？（面積速度一定から求めてみよう）</li>
+    <li>力が距離の2乗ではなく3乗に反比例していたら、軌道は閉じるでしょうか？</li>
+    <li>彗星の中には双曲線軌道で太陽系に入ってきて、二度と戻らないものがあります。そのような天体はどこから来たのでしょう？</li>
+  </ul>
+
+  <section class="related">
+    <h2>関連する教材</h2>
+    <div class="cards">
+      <a class="card" href="projectile.html"><span class="tag mech">力学</span><h3>空気抵抗があると45°が最遠じゃない？</h3><p>抵抗のある放物運動と最適な投げ上げ角。</p></a>
+      <a class="card" href="lorentz.html"><span class="tag em">電磁気</span><h3>電場と磁場の中の荷電粒子</h3><p>中心力ではない力でできる軌道と比べてみよう。</p></a>
+    </div>
+  </section>
+</article></main>
+<footer class="site-footer">© 2026 物理であそぶ<br><small>本サイトの解説文とシミュレーションは生成AI（Claude）を利用して作成しています（<a href="about.html#ai">詳しく</a>）</small><br><a href="about.html">このサイトについて</a><a href="privacy.html">プライバシーポリシー・免責事項</a></footer>
+
+<script>
+// 単位：GM = 1。太陽は原点に固定。
+const $ = id => document.getElementById(id);
+const cv = $('orbit'), cx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+const SC = 85;            // 1 単位 = 85 px
+const VK = 100;           // ドラッグ 100 px = 速さ 1
+const SUN_R = 0.1;        // これより近づくと衝突
+const ESC_R = 14;         // これより遠くへ行ったら「飛び去った」
+
+const toPx = (x, y) => [W / 2 + x * SC, H / 2 - y * SC];
+const toW = (px, py) => [(px - W / 2) / SC, -(py - H / 2) / SC];
+
+let s = null;             // 惑星の状態 {x,y,vx,vy,t}
+let orbit = null;         // 打ち出し時の軌道要素
+let trail = [], sectors = [], tau = 0.5, nextB = 0;
+let running = true, status = '', showArea = false, method = 'lf', hint = true;
+let drag = null;          // {x0,y0,x1,y1}（ワールド座標）
+let initVel = [0, 0];      // 打ち出し速度（計算方法を切り替えたとき用）
+
+function elements(x, y, vx, vy) {
+  const r = Math.hypot(x, y), v2 = vx * vx + vy * vy;
+  const h = x * vy - y * vx, E = v2 / 2 - 1 / r, rv = x * vx + y * vy;
+  const ex = (v2 - 1 / r) * x - rv * vx, ey = (v2 - 1 / r) * y - rv * vy;
+  const e = Math.hypot(ex, ey);
+  const T = E < 0 ? 2 * Math.PI * Math.pow(-1 / (2 * E), 1.5) : Infinity;
+  return { r, v: Math.sqrt(v2), h, E, e, w: Math.atan2(ey, ex), p: h * h, T };
+}
+
+function shapeName(o) {
+  if (Math.abs(o.h) < 1e-3) return '直線（落下）';
+  if (o.e < 0.03) return '円';
+  if (o.e < 0.97) return '楕円';
+  if (o.e <= 1.03) return '放物線';
+  return '双曲線';
+}
+
+function launch(x, y, vx, vy) {
+  initVel = [vx, vy];
+  s = { x, y, vx, vy, t: 0 };
+  orbit = elements(x, y, vx, vy);
+  tau = isFinite(orbit.T) ? orbit.T / 12 : 0.5;
+  nextB = tau;
+  trail = [{ x, y }];
+  sectors = [[{ x, y }]];
+  status = '';
+  running = true;
+  $('play').textContent = '一時停止';
+  showReadout(orbit, x, y);
+}
+
+function showReadout(o, x, y) {
+  $('shape').textContent = shapeName(o);
+  $('ecc').textContent = o.e.toFixed(3);
+  $('ene').textContent = (o.E >= 0 ? '+' : '') + o.E.toFixed(3);
+  $('vr').textContent = (o.v * Math.sqrt(Math.hypot(x, y))).toFixed(2);
+  $('per').textContent = isFinite(o.T) ? o.T.toFixed(2) : '戻らない';
+}
+
+function acc(x, y) {
+  const r = Math.hypot(x, y), k = -1 / (r * r * r);
+  return [k * x, k * y];
+}
+
+function step(h) {
+  if (method === 'lf') {       // リープフロッグ（KDK）
+    let [ax, ay] = acc(s.x, s.y);
+    s.vx += ax * h / 2; s.vy += ay * h / 2;
+    s.x += s.vx * h; s.y += s.vy * h;
+    [ax, ay] = acc(s.x, s.y);
+    s.vx += ax * h / 2; s.vy += ay * h / 2;
+  } else {                     // オイラー法
+    const [ax, ay] = acc(s.x, s.y);
+    s.x += s.vx * h; s.y += s.vy * h;
+    s.vx += ax * h; s.vy += ay * h;
+  }
+  s.t += h;
+}
+
+function advance(T) {
+  let left = T, n = 0;
+  while (left > 1e-12 && n++ < 40000) {
+    const r = Math.hypot(s.x, s.y);
+    let h = Math.min(left, 0.004 * Math.pow(Math.max(r, 0.05), 1.5), nextB - s.t);
+    if (h <= 0) h = 1e-9;
+    step(h); left -= h;
+    const rn = Math.hypot(s.x, s.y);
+    if (rn < SUN_R) { status = '太陽に衝突！'; running = false; break; }
+    if (rn > ESC_R) { status = '遠くへ飛び去りました'; running = false; break; }
+    if (s.t >= nextB - 1e-12) {
+      sectors[sectors.length - 1].push({ x: s.x, y: s.y });
+      sectors.push([{ x: s.x, y: s.y }]);
+      if (sectors.length > 13) sectors.shift();
+      nextB += tau;
+    }
+  }
+  trail.push({ x: s.x, y: s.y });
+  if (trail.length > 4000) trail.shift();
+  sectors[sectors.length - 1].push({ x: s.x, y: s.y });
+}
+
+function drawConic(o, color) {
+  if (Math.abs(o.h) < 1e-3) return;
+  cx.strokeStyle = color; cx.lineWidth = 1.5; cx.setLineDash([5, 6]);
+  cx.beginPath();
+  let pen = false;
+  for (let i = 0; i <= 720; i++) {
+    const th = i / 720 * 2 * Math.PI;
+    const den = 1 + o.e * Math.cos(th - o.w);
+    const r = den > 0.01 ? o.p / den : Infinity;
+    if (r > 30) { pen = false; continue; }
+    const [px, py] = toPx(r * Math.cos(th), r * Math.sin(th));
+    pen ? cx.lineTo(px, py) : cx.moveTo(px, py);
+    pen = true;
+  }
+  cx.stroke(); cx.setLineDash([]);
+}
+
+function arrow(x0, y0, x1, y1, color) {
+  const a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0);
+  cx.strokeStyle = cx.fillStyle = color; cx.lineWidth = 2.5;
+  cx.beginPath(); cx.moveTo(x0, y0); cx.lineTo(x1, y1); cx.stroke();
+  if (L > 8) {
+    cx.beginPath(); cx.moveTo(x1, y1);
+    cx.lineTo(x1 - 11 * Math.cos(a - 0.4), y1 - 11 * Math.sin(a - 0.4));
+    cx.lineTo(x1 - 11 * Math.cos(a + 0.4), y1 - 11 * Math.sin(a + 0.4));
+    cx.fill();
+  }
+}
+
+function draw() {
+  cx.clearRect(0, 0, W, H);
+  // 星
+  cx.fillStyle = 'rgba(255,255,255,.35)';
+  for (let i = 0; i < 70; i++) cx.fillRect((i * 137.5) % W, (i * 89.3 + i * i * 0.7) % H, 1.5, 1.5);
+
+  // 面積の扇形
+  if (showArea && s) {
+    const [sx, sy] = toPx(0, 0);
+    sectors.forEach((seg, i) => {
+      if (seg.length < 2) return;
+      cx.fillStyle = i % 2 ? 'rgba(255,209,102,.28)' : 'rgba(124,196,255,.28)';
+      cx.beginPath(); cx.moveTo(sx, sy);
+      seg.forEach(p => cx.lineTo(...toPx(p.x, p.y)));
+      cx.closePath(); cx.fill();
+    });
+  }
+
+  if (orbit && !drag) drawConic(orbit, 'rgba(201,210,227,.45)');
+
+  // 軌跡
+  if (trail.length > 1) {
+    cx.strokeStyle = '#7cc4ff'; cx.lineWidth = 2; cx.beginPath();
+    trail.forEach((p, i) => { const q = toPx(p.x, p.y); i ? cx.lineTo(...q) : cx.moveTo(...q); });
+    cx.stroke();
+  }
+
+  // 太陽
+  const [sx, sy] = toPx(0, 0);
+  const g = cx.createRadialGradient(sx, sy, 2, sx, sy, 26);
+  g.addColorStop(0, 'rgba(255,220,120,1)'); g.addColorStop(0.45, 'rgba(255,190,70,.9)'); g.addColorStop(1, 'rgba(255,170,40,0)');
+  cx.fillStyle = g; cx.beginPath(); cx.arc(sx, sy, 26, 0, 2 * Math.PI); cx.fill();
+
+  // 惑星と速度ベクトル
+  if (s && !drag) {
+    const [px, py] = toPx(s.x, s.y);
+    arrow(px, py, px + s.vx * VK * 0.6, py - s.vy * VK * 0.6, 'rgba(255,255,255,.7)');
+    cx.fillStyle = '#7cc4ff'; cx.beginPath(); cx.arc(px, py, 8, 0, 2 * Math.PI); cx.fill();
+  }
+
+  // ドラッグ中：目安の円・矢印・予想軌道
+  if (drag) {
+    const [ax, ay] = toPx(drag.x0, drag.y0), [bx, by] = toPx(drag.x1, drag.y1);
+    const r = Math.hypot(drag.x0, drag.y0), vc = 1 / Math.sqrt(r);
+    cx.setLineDash([4, 5]); cx.lineWidth = 1.5;
+    cx.strokeStyle = '#2a9d6f'; cx.beginPath(); cx.arc(ax, ay, vc * VK, 0, 2 * Math.PI); cx.stroke();
+    cx.strokeStyle = '#d0473b'; cx.beginPath(); cx.arc(ax, ay, vc * Math.SQRT2 * VK, 0, 2 * Math.PI); cx.stroke();
+    cx.setLineDash([]);
+    const [vx, vy] = dragVel();
+    const o = elements(drag.x0, drag.y0, vx, vy);
+    drawConic(o, 'rgba(255,255,255,.85)');
+    arrow(ax, ay, bx, by, '#ffffff');
+    cx.fillStyle = '#7cc4ff'; cx.beginPath(); cx.arc(ax, ay, 8, 0, 2 * Math.PI); cx.fill();
+    showReadout(o, drag.x0, drag.y0);
+  }
+
+  cx.font = '15px system-ui, sans-serif';
+  if (hint && !drag) {
+    cx.fillStyle = 'rgba(255,255,255,.85)';
+    cx.fillText('好きな場所に指を置き、投げたい向きにドラッグして離そう', 14, 26);
+  } else if (s) {
+    cx.fillStyle = 'rgba(255,255,255,.7)';
+    cx.fillText('t = ' + s.t.toFixed(1), 14, 26);
+    const o = elements(s.x, s.y, s.vx, s.vy);
+    cx.fillText('E = ' + (o.E >= 0 ? '+' : '') + o.E.toFixed(4) + '（いまの値）', 14, 48);
+  }
+  if (status) {
+    cx.fillStyle = '#ffd166'; cx.font = 'bold 20px system-ui, sans-serif';
+    cx.textAlign = 'center'; cx.fillText(status, W / 2, H - 24); cx.textAlign = 'left';
+  }
+}
+
+function dragVel() {
+  let vx = (drag.x1 - drag.x0) * SC / VK, vy = (drag.y1 - drag.y0) * SC / VK;
+  const v = Math.hypot(vx, vy);
+  if (v > 4) { vx *= 4 / v; vy *= 4 / v; }
+  return [vx, vy];
+}
+
+function evPos(e) {
+  const b = cv.getBoundingClientRect();
+  return toW((e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height);
+}
+cv.addEventListener('pointerdown', e => {
+  const [x, y] = evPos(e);
+  if (Math.hypot(x, y) < SUN_R * 1.5) return;
+  cv.setPointerCapture(e.pointerId);
+  drag = { x0: x, y0: y, x1: x, y1: y };
+  hint = false;
+});
+cv.addEventListener('pointermove', e => { if (drag) [drag.x1, drag.y1] = evPos(e); });
+const endDrag = () => {
+  if (!drag) return;
+  const [vx, vy] = dragVel();
+  const d = drag; drag = null;
+  launch(d.x0, d.y0, vx, vy);
+};
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', () => { drag = null; });
+
+const presets = {
+  circle: [1.6, 0, 0, 1 / Math.sqrt(1.6)],
+  ellipse: [1, 0, 0, 1.25],
+  parabola: [1, 0, 0, Math.SQRT2],
+  hyperbola: [1, 0, 0, 1.7],
+};
+document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { hint = false; launch(...presets[b.dataset.p]); });
+document.querySelectorAll('#method button').forEach(b => b.onclick = () => {
+  method = b.dataset.m;
+  document.querySelectorAll('#method button').forEach(c => c.classList.toggle('on', c === b));
+  if (s) launch(trail[0].x, trail[0].y, ...initVel);
+});
+
+$('play').onclick = () => {
+  if (!s || status) return;
+  running = !running; $('play').textContent = running ? '一時停止' : '再生';
+};
+$('area').onclick = () => { showArea = !showArea; $('area').textContent = '面積の扇形：' + (showArea ? '非表示' : '表示'); };
+$('spd').oninput = () => $('spdV').textContent = (+$('spd').value).toFixed(2);
+$('spdV').textContent = '1.00';
+
+let last = null;
+function loop(now) {
+  if (last === null) last = now;
+  const el = Math.min((now - last) / 1000, 0.05); last = now;
+  if (s && running && !drag) advance(el * 1.5 * +$('spd').value);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+launch(...presets.ellipse);
+hint = true;
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
