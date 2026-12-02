@@ -25,7 +25,7 @@
 
   <div class="sim">
     <canvas id="orbit" width="720" height="480"></canvas>
-    <div class="legend"><i style="background:#ffd166"></i>太陽<i style="background:#7cc4ff"></i>惑星の軌跡<i style="background:#c9d2e3"></i>予想される軌道（点線）</div>
+    <div class="legend"><i style="background:#ffd166"></i>太陽<i style="background:#7cc4ff"></i>惑星の軌跡</div>
     <div class="controls">
       <div><label>時間の速さ：<b id="spdV"></b> 倍</label><input id="spd" type="range" min="0.25" max="3" step="0.25" value="1"></div>
       <div><label>計算方法</label><div class="seg" id="method"><button data-m="lf" class="on">リープフロッグ法</button><button data-m="eu">オイラー法</button></div></div>
@@ -51,7 +51,7 @@
     <ul>
       <li>宇宙の好きな場所に指（マウス）を置き、<strong>投げたい向きにドラッグして離す</strong>と、そこから惑星が飛び出します。</li>
       <li>ドラッグ中は、<span style="color:#2a9d6f">緑の円</span>（円軌道の速さ）と<span style="color:#d0473b">赤の円</span>（脱出速度）が出ます。矢印の先が緑の円の上なら円に近く、赤の円より外なら二度と戻ってきません。</li>
-      <li>点線は「この投げ方ならこうなる」という予想軌道です。離す前に形が分かります。</li>
+      <li>どんな軌道になるかは、離してからのお楽しみ。緑と赤の円を目安に予想してから投げてみましょう。</li>
     </ul>
   </div>
 
@@ -234,23 +234,6 @@ function advance(T) {
   sectors[sectors.length - 1].push({ x: s.x, y: s.y });
 }
 
-function drawConic(o, color) {
-  if (Math.abs(o.h) < 1e-3) return;
-  cx.strokeStyle = color; cx.lineWidth = 1.5; cx.setLineDash([5, 6]);
-  cx.beginPath();
-  let pen = false;
-  for (let i = 0; i <= 720; i++) {
-    const th = i / 720 * 2 * Math.PI;
-    const den = 1 + o.e * Math.cos(th - o.w);
-    const r = den > 0.01 ? o.p / den : Infinity;
-    if (r > 30) { pen = false; continue; }
-    const [px, py] = toPx(r * Math.cos(th), r * Math.sin(th));
-    pen ? cx.lineTo(px, py) : cx.moveTo(px, py);
-    pen = true;
-  }
-  cx.stroke(); cx.setLineDash([]);
-}
-
 function arrow(x0, y0, x1, y1, color) {
   const a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0);
   cx.strokeStyle = cx.fillStyle = color; cx.lineWidth = 2.5;
@@ -281,7 +264,6 @@ function draw() {
     });
   }
 
-  if (orbit && !drag) drawConic(orbit, 'rgba(201,210,227,.45)');
 
   // 軌跡
   if (trail.length > 1) {
@@ -303,7 +285,7 @@ function draw() {
     cx.fillStyle = '#7cc4ff'; cx.beginPath(); cx.arc(px, py, 8, 0, 2 * Math.PI); cx.fill();
   }
 
-  // ドラッグ中：目安の円・矢印・予想軌道
+  // ドラッグ中：目安の円と矢印（軌道は離すまで見せない）
   if (drag) {
     const [ax, ay] = toPx(drag.x0, drag.y0), [bx, by] = toPx(drag.x1, drag.y1);
     const r = Math.hypot(drag.x0, drag.y0), vc = 1 / Math.sqrt(r);
@@ -312,11 +294,10 @@ function draw() {
     cx.strokeStyle = '#d0473b'; cx.beginPath(); cx.arc(ax, ay, vc * Math.SQRT2 * VK, 0, 2 * Math.PI); cx.stroke();
     cx.setLineDash([]);
     const [vx, vy] = dragVel();
-    const o = elements(drag.x0, drag.y0, vx, vy);
-    drawConic(o, 'rgba(255,255,255,.85)');
     arrow(ax, ay, bx, by, '#ffffff');
     cx.fillStyle = '#7cc4ff'; cx.beginPath(); cx.arc(ax, ay, 8, 0, 2 * Math.PI); cx.fill();
-    showReadout(o, drag.x0, drag.y0);
+    ['shape', 'ecc', 'ene', 'per'].forEach(id => $(id).textContent = '？');
+    $('vr').textContent = (Math.hypot(vx, vy) * Math.sqrt(Math.hypot(drag.x0, drag.y0))).toFixed(2);
   }
 
   cx.font = '15px system-ui, sans-serif';
