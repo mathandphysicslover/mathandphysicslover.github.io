@@ -14,12 +14,14 @@
 | 電磁気 | [電場と磁場の中の荷電粒子：円運動とE×Bドリフト](https://mathandphysicslover.github.io/lorentz.html) | 高校〜大学2年 |
 | 電磁気 | [電磁場ラボ：電荷を揺らすと電磁波が生まれる](https://mathandphysicslover.github.io/emlab.html) | 大学1〜2年 |
 | 相対論 | [光が遅い世界の新幹線](https://mathandphysicslover.github.io/relativity.html) | 高校発展〜大学 |
+| Python | [Python 数値計算ドリル](https://mathandphysicslover.github.io/python/) | 高校〜大学 |
 
 ## ファイル構成
 
 - `index.html` … トップページ（教材一覧）
 - `style.css` … 全ページ共通のデザイン
 - `*.html` … 各教材（シミュレーションと解説が1ファイルにまとまっています）
+- `python/index.html` … Python 数値計算ドリル（Python の実行には [Pyodide](https://pyodide.org/) を jsDelivr から読み込んでいます）
 - `about.html` / `privacy.html` … サイトについて・プライバシーポリシー
 - `sitemap.xml` / `robots.txt` … 検索エンジン向け
 

@@ -1,0 +1,2444 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python 数値計算ドリル：ブラウザで解いて判定 | 物理であそぶ</title>
+<meta name="description" content="ブラウザだけでPythonを書いて、その場で自動判定。関数・リスト・NumPyから、ニュートン法・オイラー法・ルンゲ＝クッタ法・LU分解まで、物理の数値計算に必要な力を54問で身につけるドリル。インストール不要、スマホでも動きます。">
+<link rel="canonical" href="https://mathandphysicslover.github.io/python/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: 落ち着いた実験ノート、だけど攻略の手応えがあるゲーム
+IDEA: 研究室の計算ノートを進む「クエスト地図」— 1問ずつ解いて道を照らす
+PICTURE: 実際に動くエディタと判定パネル自体が主役。上に地図の帯
+COLOUR and TYPE: Pythonの青を地に、黄色を一点のアクセント。Zen Kaku Gothic New + JetBrains Mono
+LAYOUT: 900px以上は問題｜エディタの2列、以下は縦積み
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f7fa,#0e1a26);--panel:light-dark(#ffffff,#152536);--ink:light-dark(#14212e,#e6edf3);
+--mute:light-dark(#566573,#93a4b4);--line:light-dark(#d6dee6,#26394c);--blue:light-dark(#2f6496,#5b9bd5);
+--blueField:light-dark(#306998,#173a5a);--yellow:#ffd43b;--ok:light-dark(#1f7a4d,#4cc38a);--ng:light-dark(#b3261e,#ff7b72);
+--code:light-dark(#0f1d2b,#0a131c);--codeInk:#e6edf3}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+code,pre,textarea,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+header{background:var(--blueField);color:#fff;padding:20px max(4vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;max-width:1240px;margin:0 auto}
+h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.1;font-weight:900;text-wrap:balance}
+h1 span{color:var(--yellow)}
+.sub{margin:4px 0 0;color:#cfe0ef;font-size:14px}
+.score{display:flex;gap:18px;font-size:14px;color:#cfe0ef}
+.score b{display:block;font-size:24px;color:#fff;line-height:1.1}
+.map{max-width:1240px;margin:16px auto 0;display:flex;gap:10px;overflow-x:auto;padding-bottom:14px;scroll-snap-type:x proximity}
+.lv{flex:none;background:rgba(255,255,255,.08);border-radius:12px;padding:10px 12px;scroll-snap-align:start}
+.lv h3{margin:0 0 6px;font-size:13px;font-weight:700;color:#cfe0ef;white-space:nowrap}
+.nodes{display:flex;gap:6px}
+.node{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:transparent;color:#fff;font:700 15px "JetBrains Mono",monospace;cursor:pointer;position:relative}
+.node.done{background:var(--yellow);color:#14212e;border-color:var(--yellow)}
+.node.helped{background:#9fb8cf;color:#14212e;border-color:#9fb8cf}
+.node.cur{outline:3px solid #fff;outline-offset:2px}
+.node:disabled{opacity:.35;cursor:not-allowed}
+.node:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 48px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.tag{font-size:13px;color:var(--mute)}
+h2{margin:2px 0 10px;font-size:26px;line-height:1.2;text-wrap:balance}
+.desc p{margin:0 0 10px}
+.desc code{background:light-dark(#eaf1f8,#1d3148);padding:1px 5px;border-radius:4px;font-size:.92em}
+.desc pre{background:var(--code);color:var(--codeInk);padding:12px;border-radius:8px;font-size:13.5px;overflow-x:auto}
+.stars{color:var(--yellow);letter-spacing:2px;font-size:18px;-webkit-text-stroke:.5px #b08d00}
+.tools{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:0 14px}.tools summary{cursor:pointer;font-weight:700;padding:12px 0;min-height:44px}.tools dl{margin:0 0 12px}.tools dt{font-weight:700;margin-top:10px}.tools dt code{font-size:14px}.tools dd{margin:2px 0 0;font-size:15px;color:var(--ink)}.tools dd code,.how code{background:light-dark(#eaf1f8,#1d3148);padding:1px 5px;border-radius:4px;font-size:.92em}.how{background:light-dark(#eef4fa,#122334);border-radius:8px;padding:12px 14px;margin-top:10px;font-size:15px}.how p{margin:0 0 8px}.how p:last-child{margin:0}
+.hints{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.hints h4{margin:0 0 8px;font-size:15px}
+.hint{background:light-dark(#fff8d6,#2b2810);border-left:4px solid var(--yellow);padding:10px 12px;border-radius:6px;margin-bottom:8px;font-size:15px}
+.hint code{background:rgba(0,0,0,.07);padding:0 4px;border-radius:3px}
+.sol pre{background:var(--code);color:var(--codeInk);padding:12px;border-radius:8px;font-size:13.5px;overflow-x:auto;margin:8px 0}
+button.b{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 15px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+button.b.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+button.b.go{background:var(--yellow);border-color:#e0b400;color:#14212e}
+button.b:disabled{opacity:.5;cursor:wait}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ed{display:flex;flex-direction:column;gap:10px}
+.edwrap{position:relative;background:var(--code);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.edbar{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:rgba(255,255,255,.05);color:#93a4b4;font-size:13px}
+.codebox{position:relative}
+#hl,textarea{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:15px;line-height:1.6;padding:12px 14px;tab-size:4;white-space:pre;letter-spacing:0;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;word-spacing:0}
+#hl{position:absolute;inset:0;margin:0;overflow:hidden;pointer-events:none;color:#d4d4d4;background:transparent}
+textarea{position:relative;display:block;width:100%;min-height:340px;resize:none;border:0;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:#fff;overflow-x:auto;overflow-y:hidden}
+textarea::selection{background:rgba(91,155,213,.45);-webkit-text-fill-color:transparent}
+.tk{color:#c586c0}.td{color:#569cd6}.tf{color:#dcdcaa}.tt{color:#4ec9b0}.ts{color:#ce9178}.tn{color:#b5cea8}.tc{color:#6a9955;font-style:italic}.tv{color:#9cdcfe}.to{color:#d4d4d4}
+.hlpre{background:var(--code);color:#d4d4d4}
+button.b.sm{min-height:40px;padding:0 12px;font-size:14px}
+textarea:focus{outline:none}
+.keys{display:flex;gap:6px;overflow-x:auto;padding:6px 8px;background:rgba(255,255,255,.04)}
+.keys button{flex:none;min-width:44px;height:40px;border-radius:8px;border:1px solid #2c4258;background:#152536;color:#e6edf3;font:600 15px "JetBrains Mono",monospace}
+.out{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-height:120px}
+.out h4{margin:0 0 8px;font-size:15px}
+.res{display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.res:last-child{border-bottom:0}
+.res .m{flex:none;width:22px;font-weight:900}
+.res.ok .m{color:var(--ok)}.res.ng .m{color:var(--ng)}
+.res pre{margin:4px 0 0;white-space:pre-wrap;font-size:13px;color:var(--ng)}
+.stdout{background:var(--code);color:var(--codeInk);border-radius:8px;padding:10px;font-size:13px;white-space:pre-wrap;max-height:220px;overflow:auto;margin:8px 0 0}
+.err{color:var(--ng);white-space:pre-wrap;font-size:13px}
+.banner{background:var(--yellow);color:#14212e;border-radius:10px;padding:12px 14px;font-weight:700;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+.status{font-size:13px;color:var(--mute)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:6px;vertical-align:middle}
+.dot.ready{background:var(--ok)}
+.ld{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.ld h4{margin:0 0 8px;font-size:15px}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .3s}
+.bar.busy i{background:repeating-linear-gradient(45deg,var(--blue) 0 10px,#7fb0dd 10px 20px);background-size:28px 28px;animation:mv 1s linear infinite}
+@keyframes mv{to{background-position:28px 0}}
+.ldnum{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:14px;margin:8px 0 10px}
+.ldnum b{font-variant-numeric:tabular-nums}
+.stg{list-style:none;margin:0;padding:0;font-size:14px}
+.stg li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;color:var(--mute)}
+.stg li.act{color:var(--ink);font-weight:700}.stg li.done{color:var(--ok)}.stg li.fail{color:var(--ng);font-weight:700}
+.stg li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.warn{background:light-dark(#fdecea,#3a1714);color:var(--ng);border-radius:8px;padding:10px;margin-top:10px;font-size:14px}
+.ld details{margin-top:10px;font-size:13px}.ld details pre{white-space:pre-wrap;max-height:200px;overflow:auto;background:var(--code);color:var(--codeInk);padding:8px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){.bar.busy i{animation:none}}
+@media (prefers-reduced-motion:no-preference){.banner{animation:pop .35s ease-out}@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}}
+.sitebar{background:#0b2238;color:#cfe0ef;font-size:14px}
+.sitebar .in{max-width:1240px;margin:0 auto;padding:8px max(4vw,16px);display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between}
+.sitebar a{color:#fff;text-decoration:none;min-height:32px;display:inline-flex;align-items:center}
+.sitebar .logo{font-weight:900;font-size:16px}.sitebar .logo span{color:var(--yellow)}
+.sitebar nav{display:flex;gap:16px}
+.sitefoot{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 40px;border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-align:center;line-height:1.9}
+.sitefoot a{color:var(--blue);margin:0 8px}
+</style>
+</head>
+<body>
+<div class="sitebar"><div class="in"><a class="logo" href="../">物理で<span>あそぶ</span></a><nav><a href="../#list">教材一覧</a><a href="../about.html">このサイトについて</a></nav></div></div>
+<header>
+  <div class="top">
+    <div>
+      <h1>Python <span>数値計算</span>ドリル</h1>
+      <p class="sub">好きな問題から自由に解ける。判定を通せばクリア。ヒントは何度でも、最後は解答と仕組みも見られる。</p>
+    </div>
+    <div class="score">
+      <div><b id="sClear">0</b>クリア</div>
+      <div><b id="sStar">0</b>獲得★</div>
+    </div>
+  </div>
+  <nav class="map" id="map" aria-label="問題一覧"></nav>
+</header>
+
+<main>
+  <section class="card" aria-live="polite">
+    <div class="row" style="justify-content:space-between"><div class="tag" id="qTag"></div><div class="row"><button class="b sm" id="prevBtn" aria-label="前の問題">← 前</button><button class="b sm" id="nextQBtn" aria-label="次の問題">次 →</button></div></div>
+    <h2 id="qTitle"></h2>
+    <div class="row" style="margin-bottom:8px"><span class="stars" id="qStars"></span><span class="tag" id="qStarNote"></span></div>
+    <div class="desc" id="qDesc"></div>
+    <details class="tools" id="qTools"><summary>この問題で使う関数・文法</summary><dl id="toolList"></dl></details>
+    <div class="hints">
+      <h4>ヒント</h4>
+      <div id="hintList"></div>
+      <div class="row">
+        <button class="b" id="hintBtn"></button>
+        <button class="b" id="solBtn" hidden>解答を見る</button>
+      </div>
+      <div class="sol" id="sol" hidden></div>
+    </div>
+  </section>
+
+  <section class="ed">
+    <div class="edwrap">
+      <div class="edbar"><span class="mono">main.py</span><span class="status" id="status"><span class="dot" id="dot"></span>Python を準備中…</span></div>
+      <div class="codebox"><pre id="hl" aria-hidden="true"></pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="コードエディタ"></textarea></div>
+      <div class="keys" id="keys" aria-label="入力補助"></div>
+    </div>
+    <div class="row">
+      <button class="b go" id="judgeBtn" disabled>判定する</button>
+      <button class="b pri" id="runBtn" disabled>実行だけ</button>
+      <button class="b" id="resetBtn">初期コードに戻す</button>
+    </div>
+    <div class="ld" id="ld">
+      <h4>Python を準備中</h4>
+      <div class="bar" id="ldBar"><i></i></div>
+      <div class="ldnum"><span id="ldBytes">0 MB / 約26 MB</span><span id="ldRate"></span><span id="ldEta"></span></div>
+      <ul class="stg" id="ldStg"></ul>
+      <div id="ldWarn"></div>
+      <details><summary>詳細ログ</summary><pre id="ldLog"></pre></details>
+    </div>
+    <div class="out" id="out"><h4>結果</h4><div class="status">「判定する」でテストを実行。「実行だけ」は print の確認用。</div></div>
+  </section>
+</main>
+
+<footer class="sitefoot">© 2026 物理であそぶ<br><small>本ページの問題・解説・判定プログラムは生成AI（Claude）を利用して作成しています（<a href="../about.html#ai">詳しく</a>）</small><br><a href="../about.html">このサイトについて</a><a href="../privacy.html">プライバシーポリシー・免責事項</a></footer>
+
+<script>
+{
+const Q = [
+// ---------- Lv1 ----------
+{lv:1,id:"greet",title:"あいさつを返す",desc:`
+<p>関数の基本。<code>greet(name)</code> を作り、<code>"Hello, 名前!"</code> という文字列を<b>返す</b>ようにしよう。</p>
+<pre>greet("Taro")   # → "Hello, Taro!"</pre>
+<p>画面に表示（print）するのではなく、値を return で返すのがポイント。</p>`,
+starter:`def greet(name):
+    # ここに書く
+    pass
+
+print(greet("Taro"))
+`,
+hints:["文字列の中に変数を埋め込むには f 文字列を使う：<code>f\"...{name}...\"</code>","print は画面に出すだけで、関数の値にはならない。結果は <code>return</code> で返す。","<code>return f\"Hello, {name}!\"</code>"],
+solution:`def greet(name):
+    return f"Hello, {name}!"
+`,
+tests:[
+["greet(\"Taro\")",`r = greet("Taro")
+assert r is not None, "値が返っていない（print ではなく return を使おう）"
+assert r == "Hello, Taro!", f"結果: {r!r}"`],
+["greet(\"Python\")",`r = greet("Python")
+assert r == "Hello, Python!", f"結果: {r!r}"`]],
+tools:[
+["def 関数名(引数):","関数を定義する。中身は1段（スペース4つ）下げて書く。呼び出すと中身が上から実行される。"],
+["return 値","関数の結果を呼び出し元へ返して、関数を終える。return がないと None（何もない値）が返る。"],
+["f文字列 f\"...{式}...\"","文字列の前に f を付けると、{ } の中に書いた変数や式の値が埋め込まれる。<code>f\"{2+3}個\"</code> → \"5個\"。"],
+["print と return の違い","print は画面に文字を出すだけ。return は値を返すので、<code>x = greet(\"A\")</code> のように受け取って使える。"]],
+explain:`<p><code>greet("Taro")</code> を呼ぶと、引数 name に "Taro" が入った状態で中身が実行される。f 文字列が <code>"Hello, Taro!"</code> を作り、return がそれを呼び出し元に返す。</p>
+<p>最後の <code>print(greet("Taro"))</code> は「返ってきた値を表示する」という意味。もし関数の中で print だけして return しないと、返る値は None になり、テストの比較が失敗する。</p>`},
+{lv:1,id:"myabs",title:"絶対値を自作する",desc:`
+<p>if 文の練習。<code>my_abs(x)</code> は x の絶対値を返す。組み込みの <code>abs()</code> は使わずに書こう。</p>
+<pre>my_abs(-3)   # → 3
+my_abs(2.5)  # → 2.5</pre>`,
+starter:`def my_abs(x):
+    # ここに書く
+    pass
+
+print(my_abs(-3))
+`,
+hints:["x が負かどうかで場合分けする：<code>if x &lt; 0:</code>","負なら符号を反転した <code>-x</code>、そうでなければ x をそのまま返す。","<pre>if x < 0:\n    return -x\nelse:\n    return x</pre>"],
+solution:`def my_abs(x):
+    if x < 0:
+        return -x
+    else:
+        return x
+`,
+tests:[
+["my_abs(-3) == 3",`r = my_abs(-3)
+assert r == 3, f"結果: {r}"`],
+["my_abs(2.5) == 2.5",`r = my_abs(2.5)
+assert r == 2.5, f"結果: {r}"`],
+["my_abs(0) == 0",`r = my_abs(0)
+assert r == 0, f"結果: {r}"`],
+["abs() を使っていない",`import re
+assert not re.search(r"(?<![\\w.])abs\\(", _src), "今回は abs() なしで書いてみよう"`]],
+tools:[
+["if 条件: / else:","条件が True なら if の下を、False なら else の下を実行する。条件の後ろの「:」と、中身の字下げを忘れずに。"],
+["比較演算子","<code>&lt;</code> 小さい、<code>&lt;=</code> 以下、<code>==</code> 等しい、<code>!=</code> 等しくない。結果は True か False。"],
+["-x","x の符号を反転した値。x=-3 なら 3。"]],
+explain:`<p>x &lt; 0 のときだけ符号をひっくり返し、それ以外はそのまま返す。return した時点で関数は終わるので、else を省いて <code>if x &lt; 0: return -x</code> の次の行に <code>return x</code> と書いても同じ動きになる。</p>
+<p>1行で書くなら条件式 <code>return -x if x &lt; 0 else x</code> も使える。</p>`},
+{lv:1,id:"iseven",title:"偶数かどうか",desc:`
+<p><code>is_even(n)</code> は整数 n が偶数なら <code>True</code>、奇数なら <code>False</code> を返す。</p>
+<pre>is_even(4)  # → True
+is_even(7)  # → False</pre>`,
+starter:`def is_even(n):
+    pass
+
+print(is_even(4), is_even(7))
+`,
+hints:["割り算の余りは <code>%</code> で求まる。<code>7 % 2</code> → 1。","「余りが 0 に等しいか」という比較そのものが True / False になる。","<code>return n % 2 == 0</code>"],
+solution:`def is_even(n):
+    return n % 2 == 0
+`,
+tests:[
+["is_even(4) は True",`assert is_even(4) is True, f"結果: {is_even(4)!r}（True を返そう）"`],
+["is_even(7) は False",`assert is_even(7) is False, f"結果: {is_even(7)!r}"`],
+["0 と負の数",`assert is_even(0) is True and is_even(-2) is True and is_even(-3) is False`]],
+tools:[
+["% （剰余）","割り算の余り。<code>10 % 3</code> → 1。偶奇の判定や「〜ごとに」の処理によく使う。"],
+["== と =","<code>==</code> は等しいかどうかの比較（結果は True/False）。<code>=</code> は変数への代入。混同しやすい。"],
+["bool（True / False）","真偽値。比較の結果はそのまま True か False なので、if で分けずに return できる。"]],
+explain:`<p><code>n % 2</code> は偶数なら 0、奇数なら 1。<code>n % 2 == 0</code> はその比較で、すでに True か False になっている。だから if 文で分けて <code>return True</code> / <code>return False</code> と書く必要はない。</p>
+<p>Python の % は、割る数が正なら結果も常に 0 以上になる（<code>-3 % 2</code> → 1）。だから負の数でも正しく判定できる。</p>`},
+{lv:1,id:"sumto",title:"1 から n までの和",desc:`
+<p>for ループの基本形。<code>sum_to(n)</code> は 1+2+…+n を返す。公式や <code>sum()</code> を使わず、for で1つずつ足していこう。</p>
+<pre>sum_to(10)  # → 55</pre>`,
+starter:`def sum_to(n):
+    total = 0
+    # ここに書く
+    return total
+
+print(sum_to(10))
+`,
+hints:["<code>range(1, n+1)</code> で 1, 2, …, n が順に出てくる（終わりの値は含まれないので +1）。","ループの中で <code>total += k</code> と足していく。","<pre>for k in range(1, n + 1):\n    total += k</pre>"],
+solution:`def sum_to(n):
+    total = 0
+    for k in range(1, n + 1):
+        total += k
+    return total
+`,
+tests:[
+["sum_to(10) == 55",`r = sum_to(10)
+assert r == 55, f"結果: {r}（range の終わりの値に注意）"`],
+["sum_to(1) == 1",`assert sum_to(1) == 1, f"結果: {sum_to(1)}"`],
+["sum_to(100) == 5050",`assert sum_to(100) == 5050, f"結果: {sum_to(100)}"`],
+["for で書いている",`assert "for" in _src and "sum(" not in _src, "for ループで1つずつ足してみよう"`]],
+tools:[
+["for 変数 in range(...):","range が出す数を1つずつ変数に入れながら、中身を繰り返す。"],
+["range(1, n+1)","1 から n までの整数。range は終わりの値を含まないので、n を含めるには n+1 と書く。"],
+["total += k","total = total + k の省略形。-=, *=, /= も同様。"],
+["累積変数","ループの前に 0 で用意して、ループ中に足し込んでいく変数。合計を求める定番の形。"]],
+explain:`<p>total を 0 から始めて、k = 1, 2, …, n を順に足し込む。ループが終わったときの total が答え。</p>
+<p>よくある間違いは <code>range(n)</code> と書いてしまうこと。これだと 0〜n−1 を足すことになり、n=10 で 45 になる。数学的には n(n+1)/2 で一発で求まるが、ここではループの形に慣れるのが目的。</p>`},
+{lv:1,id:"fact",title:"階乗",desc:`
+<p><code>factorial(n)</code> は n! = 1×2×…×n を返す。ただし 0! = 1。<code>math.factorial</code> は使わずに。</p>
+<pre>factorial(5)  # → 120</pre>`,
+starter:`def factorial(n):
+    # ここに書く
+    pass
+
+print(factorial(5))
+`,
+hints:["和のときは 0 から始めたが、積のときの初期値は？","<code>result = 1</code> から始めて、<code>result *= k</code> を繰り返す。n=0 ならループが1回も回らず 1 のまま。","<pre>result = 1\nfor k in range(2, n + 1):\n    result *= k\nreturn result</pre>"],
+solution:`def factorial(n):
+    result = 1
+    for k in range(2, n + 1):
+        result *= k
+    return result
+`,
+tests:[
+["factorial(5) == 120",`assert factorial(5) == 120, f"結果: {factorial(5)}"`],
+["0! = 1, 1! = 1",`assert factorial(0) == 1 and factorial(1) == 1, f"0! = {factorial(0)}, 1! = {factorial(1)}"`],
+["factorial(10) == 3628800",`assert factorial(10) == 3628800, f"結果: {factorial(10)}"`],
+["math.factorial なし",`assert "math.factorial" not in _src, "自分でループを書こう"`]],
+tools:[
+["result *= k","result = result * k の省略形。"],
+["積の初期値は 1","足し算の「何もない」は 0、掛け算の「何もない」は 1。0 から始めると何を掛けても 0 になる。"],
+["range が空のとき","<code>range(2, 1)</code> のように始まりが終わり以上だと、ループは1回も回らない。"]],
+explain:`<p>result = 1 から始め、2, 3, …, n を順に掛ける。n が 0 や 1 のときは <code>range(2, n+1)</code> が空なのでループに入らず、1 がそのまま返る。これで 0! = 1 も自然に扱える。</p>
+<p>Python の整数には上限がないので、<code>factorial(100)</code> のような巨大な数もそのまま正確に計算できる（C 言語の int ならあふれる）。</p>`},
+{lv:1,id:"mymax",title:"最大値を探す",desc:`
+<p>リストの中の最大値を返す <code>my_max(lst)</code> を書こう。組み込みの <code>max()</code> は使わない。lst は空でないとする。</p>
+<pre>my_max([3, 1, 4, 1, 5])  # → 5
+my_max([-7, -2, -9])     # → -2</pre>`,
+starter:`def my_max(lst):
+    # ここに書く
+    pass
+
+print(my_max([3, 1, 4, 1, 5]))
+`,
+hints:["「今までで一番大きい値」を覚えておく変数を用意する。初期値は 0 ではなく <code>lst[0]</code>（全部負の場合に困るので）。","<code>for x in lst:</code> で要素を1つずつ見て、今の最大値より大きければ更新。","<pre>best = lst[0]\nfor x in lst:\n    if x > best:\n        best = x\nreturn best</pre>"],
+solution:`def my_max(lst):
+    best = lst[0]
+    for x in lst:
+        if x > best:
+            best = x
+    return best
+`,
+tests:[
+["[3,1,4,1,5] → 5",`assert my_max([3,1,4,1,5]) == 5, f"結果: {my_max([3,1,4,1,5])}"`],
+["全部負 → -2",`r = my_max([-7,-2,-9])
+assert r == -2, f"結果: {r}（初期値を 0 にしていない？）"`],
+["要素1つ",`assert my_max([42]) == 42`],
+["max() を使っていない",`import re
+assert not re.search(r"(?<![\\w.])max\\(", _src), "今回は max() なしで"`]],
+tools:[
+["lst[0]","リストの先頭の要素。添字は 0 から始まる。"],
+["for x in lst:","リストの要素を先頭から1つずつ x に入れて繰り返す。添字が要らないときはこの形が一番すっきりする。"],
+["if の中で代入","条件を満たしたときだけ変数を書き換える。「最大値を更新する」定番の形。"]],
+explain:`<p>best に「ここまで見た中で最大の値」を持たせ、新しい要素がそれより大きければ入れ替える。最後まで見終わった時点の best が全体の最大値になる。</p>
+<p>初期値を 0 にすると、全部負のリストで 0 が返ってしまう。だから実際の要素 <code>lst[0]</code> から始める。本番では <code>max(lst)</code> を使えばよいが、内部でやっていることはこれと同じ。</p>`},
+{lv:1,id:"slices",title:"スライスで切り出す",desc:`
+<p>リストの一部を取り出す「スライス」の練習。<code>slices(lst)</code> は次の3つを<b>タプル</b>で返す。</p>
+<ol><li>先頭から3つ</li><li>最後の2つ</li><li>逆順にしたリスト</li></ol>
+<pre>slices([10, 20, 30, 40, 50])
+# → ([10, 20, 30], [40, 50], [50, 40, 30, 20, 10])</pre>`,
+starter:`def slices(lst):
+    first3 = None
+    last2 = None
+    rev = None
+    return first3, last2, rev
+
+print(slices([10, 20, 30, 40, 50]))
+`,
+hints:["スライスは <code>lst[開始:終了]</code>。開始を省くと先頭から、終了を省くと最後まで。","負の数は後ろから数える：<code>lst[-2:]</code> は最後の2つ。3つ目の数はステップで、<code>-1</code> なら逆向き。","<code>lst[:3]</code>, <code>lst[-2:]</code>, <code>lst[::-1]</code>"],
+solution:`def slices(lst):
+    first3 = lst[:3]
+    last2 = lst[-2:]
+    rev = lst[::-1]
+    return first3, last2, rev
+`,
+tests:[
+["3つとも正しい",`r = slices([10,20,30,40,50])
+assert r == ([10,20,30],[40,50],[50,40,30,20,10]), f"結果: {r}"`],
+["元のリストは変わらない",`a = [1,2,3,4]
+slices(a)
+assert a == [1,2,3,4], f"元のリストが {a} に変わっている（reverse() は元を書き換える）"`]],
+tools:[
+["lst[開始:終了]","開始から終了の<b>手前まで</b>を新しいリストとして取り出す。<code>[1,2,3,4][1:3]</code> → [2,3]。"],
+["負の添字","後ろから数える。<code>lst[-1]</code> は最後、<code>lst[-2:]</code> は最後の2つ。"],
+["lst[::step]","3つ目はステップ（何個おきか）。<code>lst[::2]</code> は1つおき、<code>lst[::-1]</code> は逆順。"],
+["return a, b, c","カンマで並べるとタプルとしてまとめて返る。受け取りは <code>x, y, z = slices(...)</code>。"]],
+explain:`<p>スライスはどれも元のリストをコピーした新しいリストを返すので、元の lst は変わらない。<code>lst.reverse()</code> はその場で元を逆順にしてしまう（しかも None を返す）ので、ここでは使えない。</p>
+<p>範囲外を指定してもエラーにならず、ある分だけ返るのもスライスの特徴。<code>[1,2][:3]</code> → [1,2]。</p>`},
+{lv:1,id:"vowels",title:"母音を数える",desc:`
+<p><code>count_vowels(s)</code> は英小文字の文字列 s に含まれる母音（a, e, i, o, u）の個数を返す。</p>
+<pre>count_vowels("programming")  # → 3  (o, a, i)</pre>`,
+starter:`def count_vowels(s):
+    # ここに書く
+    pass
+
+print(count_vowels("programming"))
+`,
+hints:["文字列も for で1文字ずつ回せる。","「c が母音か」は <code>c in \"aeiou\"</code> で判定できる。","<pre>count = 0\nfor c in s:\n    if c in \"aeiou\":\n        count += 1\nreturn count</pre>"],
+solution:`def count_vowels(s):
+    count = 0
+    for c in s:
+        if c in "aeiou":
+            count += 1
+    return count
+`,
+tests:[
+["programming → 3",`assert count_vowels("programming") == 3, f"結果: {count_vowels('programming')}"`],
+["aeiou → 5",`assert count_vowels("aeiou") == 5`],
+["母音なし → 0",`assert count_vowels("rhythm") == 0, f"結果: {count_vowels('rhythm')}"`]],
+tools:[
+["for c in 文字列","文字列を1文字ずつ取り出して繰り返す。"],
+["in 演算子","<code>c in \"aeiou\"</code> は c が文字列 \"aeiou\" に含まれていれば True。リストにも使える：<code>3 in [1,2,3]</code>。"],
+["カウンタ","0 から始めて、条件を満たすたびに += 1 する変数。"]],
+explain:`<p>各文字について「母音の集まり "aeiou" に含まれるか」を in で調べ、含まれていればカウンタを1増やす。</p>
+<p>慣れてくると <code>sum(c in "aeiou" for c in s)</code> とも書ける。True は 1、False は 0 として足し算できる性質を使った書き方。</p>`},
+{lv:1,id:"fizz",title:"FizzBuzz",desc:`
+<p>定番問題。<code>fizzbuzz(n)</code> は 1〜n について次の文字列を並べたリストを返す。</p>
+<ul><li>3 と 5 の両方で割り切れる → "FizzBuzz"</li><li>3 で割り切れる → "Fizz"</li><li>5 で割り切れる → "Buzz"</li><li>それ以外 → 数字の文字列（例："7"）</li></ul>`,
+starter:`def fizzbuzz(n):
+    result = []
+    # ここに書く
+    return result
+
+print(fizzbuzz(15))
+`,
+hints:["if / elif / else で4通りに分ける。判定の<b>順番</b>が大事：15 は 3 でも 5 でも割り切れる。","「3 と 5 の両方」を最初に判定する（<code>k % 15 == 0</code>）。数字は <code>str(k)</code> で文字列にする。","<pre>for k in range(1, n + 1):\n    if k % 15 == 0:\n        result.append(\"FizzBuzz\")\n    elif k % 3 == 0:\n        result.append(\"Fizz\")\n    elif k % 5 == 0:\n        result.append(\"Buzz\")\n    else:\n        result.append(str(k))</pre>"],
+solution:`def fizzbuzz(n):
+    result = []
+    for k in range(1, n + 1):
+        if k % 15 == 0:
+            result.append("FizzBuzz")
+        elif k % 3 == 0:
+            result.append("Fizz")
+        elif k % 5 == 0:
+            result.append("Buzz")
+        else:
+            result.append(str(k))
+    return result
+`,
+tests:[
+["長さ n",`assert len(fizzbuzz(15)) == 15, f"長さ {len(fizzbuzz(15))}"`],
+["1, 3, 5 番目",`r = fizzbuzz(15)
+assert r[0] == "1" and r[2] == "Fizz" and r[4] == "Buzz", f"先頭5つ: {r[:5]}（数字は str() で文字列に）"`],
+["15 は FizzBuzz",`r = fizzbuzz(15)
+assert r[14] == "FizzBuzz", f"15番目: {r[14]!r}（判定の順番を確認）"`]],
+tools:[
+["if / elif / else","上から順に条件を調べ、最初に True になったところだけ実行する。elif は「そうでなくて、もし〜なら」。"],
+["lst.append(x)","リストの末尾に x を追加する（元のリストが変わる）。"],
+["str(k)","数を文字列に変換する。<code>str(7)</code> → \"7\"。逆は <code>int(\"7\")</code>。"]],
+explain:`<p>elif の連鎖は上から順に調べて、最初に当てはまった1つだけを実行する。もし「3 で割り切れる」を先に書くと、15 はそこで "Fizz" に決まってしまい、"FizzBuzz" の判定までたどり着かない。だから一番厳しい条件（15 の倍数）を先頭に置く。</p>
+<p>リストの添字は 0 から始まるので、k 番目の結果は <code>r[k-1]</code>。</p>`},
+{lv:1,id:"collatz",title:"コラッツの手数",desc:`
+<p>while ループの練習。正の整数 n に対し、偶数なら 2 で割り、奇数なら 3 倍して 1 を足す。これを n が 1 になるまで繰り返す。</p>
+<p><code>collatz_steps(n)</code> は 1 になるまでの操作回数を返す。</p>
+<pre>collatz_steps(6)  # 6→3→10→5→16→8→4→2→1 なので 8</pre>`,
+starter:`def collatz_steps(n):
+    steps = 0
+    # ここに書く
+    return steps
+
+print(collatz_steps(6))
+`,
+hints:["何回繰り返すか事前に分からないので for ではなく <code>while n != 1:</code> を使う。","偶数なら <code>n = n // 2</code>（整数の割り算）、奇数なら <code>n = 3*n + 1</code>。1回ごとに steps += 1。","<pre>while n != 1:\n    if n % 2 == 0:\n        n = n // 2\n    else:\n        n = 3 * n + 1\n    steps += 1</pre>"],
+solution:`def collatz_steps(n):
+    steps = 0
+    while n != 1:
+        if n % 2 == 0:
+            n = n // 2
+        else:
+            n = 3 * n + 1
+        steps += 1
+    return steps
+`,
+tests:[
+["6 → 8手",`assert collatz_steps(6) == 8, f"結果: {collatz_steps(6)}"`],
+["1 → 0手",`assert collatz_steps(1) == 0, f"結果: {collatz_steps(1)}"`],
+["27 → 111手",`r = collatz_steps(27)
+assert r == 111, f"結果: {r}"`],
+["整数のまま計算",`import re
+assert not re.search(r"n\\s*/\\s*2(?!/)", _src.replace("//", "##")), "n / 2 は小数になる。整数の割り算 // を使おう"`]],
+tools:[
+["while 条件:","条件が True の間、中身を繰り返す。中で条件に関わる変数を変えないと無限ループになる。"],
+["// （整数の割り算）","割り算の商を整数で返す。<code>7 // 2</code> → 3。<code>/</code> は常に小数（<code>6 / 2</code> → 3.0）。"],
+["!=","等しくない。<code>n != 1</code> は「n が 1 でない間」。"]],
+explain:`<p>回数が前もって分からない繰り返しは while の出番。n が 1 になった瞬間に条件が False になってループを抜ける。最初から n=1 なら1回も回らず 0 が返る。</p>
+<p><code>/</code> を使うと 3.0, 10.0 のように小数になる。小さい数なら動くが、大きい数では浮動小数点の誤差で結果が狂うことがある。整数の計算には <code>//</code> を使うのが安全。</p>`},
+// ---------- Lv2 ----------
+{lv:2,id:"comp",title:"奇数の二乗",desc:`
+<p>リスト内包表記のウォームアップ。</p>
+<p>関数 <code>squares_of_odds(n)</code> を作り、<b>n 未満の正の奇数</b>の二乗をリストで返そう。</p>
+<pre>squares_of_odds(10)  # → [1, 9, 25, 49, 81]</pre>`,
+starter:`def squares_of_odds(n):
+    # ここに書く
+    pass
+
+print(squares_of_odds(10))
+`,
+hints:["<code>range(start, stop, step)</code> は step 刻み。奇数だけなら step=2 で足りる。","<code>[式 for k in range(...)]</code> の形で一行で書ける。","<code>return [k*k for k in range(1, n, 2)]</code>"],
+solution:`def squares_of_odds(n):
+    return [k*k for k in range(1, n, 2)]
+`,
+tests:[
+["squares_of_odds(10) == [1,9,25,49,81]",`r = squares_of_odds(10)
+assert r == [1,9,25,49,81], f"結果: {r}"`],
+["n=2 では [1]",`r = squares_of_odds(2)
+assert r == [1], f"結果: {r}"`],
+["n=1 では空リスト",`r = squares_of_odds(1)
+assert r == [], f"結果: {r}"`]]},
+{lv:2,id:"dict",title:"文字を数える",desc:`
+<p>辞書の扱い。<code>count_chars(s)</code> は文字列 s の各文字の出現回数を <code>dict</code> で返す。</p>
+<pre>count_chars("banana")  # → {'b': 1, 'a': 3, 'n': 2}</pre>
+<p><code>collections.Counter</code> は使わずに書いてみよう。</p>`,
+starter:`def count_chars(s):
+    counts = {}
+    # ここに書く
+    return counts
+
+print(count_chars("banana"))
+`,
+hints:["for で1文字ずつ回して、辞書に足していく。","まだキーがないときの初期値が問題。<code>d.get(key, 0)</code> は「なければ 0」を返す。","<code>counts[c] = counts.get(c, 0) + 1</code>"],
+solution:`def count_chars(s):
+    counts = {}
+    for c in s:
+        counts[c] = counts.get(c, 0) + 1
+    return counts
+`,
+tests:[
+["banana",`r = count_chars("banana")
+assert r == {'b':1,'a':3,'n':2}, f"結果: {r}"`],
+["空文字列は空の辞書",`r = count_chars("")
+assert r == {}, f"結果: {r}"`],
+["Counter を使っていない",`assert "Counter" not in _src, "今回は Counter なしで書いてみよう"`]]},
+{lv:2,id:"compose",title:"関数を合成する",desc:`
+<p>関数は値として渡せる。<code>compose(f, g)</code> は<b>新しい関数</b> <code>x ↦ f(g(x))</code> を返す。</p>
+<pre>h = compose(lambda x: x + 1, lambda x: 2 * x)
+h(3)  # → 7   （まず 2*3、次に +1）</pre>`,
+starter:`def compose(f, g):
+    # 関数を返す関数
+    pass
+
+h = compose(lambda x: x + 1, lambda x: 2 * x)
+print(h(3))
+`,
+hints:["compose の中で別の関数を def して、それを return すればいい。","内側の関数は外側の f, g を覚えている（クロージャ）。","<code>def h(x): return f(g(x))</code> を書いて <code>return h</code>。<code>return lambda x: f(g(x))</code> でも可。"],
+solution:`def compose(f, g):
+    def h(x):
+        return f(g(x))
+    return h
+`,
+tests:[
+["compose(+1, ×2)(3) == 7",`r = compose(lambda x: x + 1, lambda x: 2 * x)(3)
+assert r == 7, f"結果: {r}"`],
+["順番が正しい（f∘g）",`r = compose(str, abs)(-5)
+assert r == "5", f"compose(str, abs)(-5) = {r!r}"`],
+["返り値が関数",`assert callable(compose(abs, abs)), "compose は関数を返す必要がある"`]]},
+{lv:2,id:"stats",title:"最小・最大・平均をまとめて",desc:`
+<p>タプルで複数の値を返す練習。<code>stats(lst)</code> は <code>(最小値, 最大値, 平均値)</code> を返す。ここでは min, max, sum, len を使ってよい。</p>
+<pre>stats([2, 4, 9])  # → (2, 9, 5.0)
+lo, hi, mean = stats([2, 4, 9])   # 受け取り側で分解できる</pre>`,
+starter:`def stats(lst):
+    pass
+
+lo, hi, mean = stats([2, 4, 9])
+print(lo, hi, mean)
+`,
+hints:["組み込み関数 <code>min(lst)</code>, <code>max(lst)</code>, <code>sum(lst)</code>, <code>len(lst)</code> が使える。","平均は 合計 ÷ 個数。","<code>return min(lst), max(lst), sum(lst) / len(lst)</code>"],
+solution:`def stats(lst):
+    return min(lst), max(lst), sum(lst) / len(lst)
+`,
+tests:[
+["(2, 9, 5.0)",`r = stats([2,4,9])
+assert r == (2, 9, 5.0), f"結果: {r!r}"`],
+["タプルで返す",`assert isinstance(stats([1,2]), tuple), "カンマで並べて return するとタプルになる"`],
+["負の数と小数",`lo, hi, m = stats([-1.5, 0.5, 4.0])
+assert (lo, hi) == (-1.5, 4.0) and abs(m - 1.0) < 1e-12, f"結果: {(lo, hi, m)}"`]],
+tools:[
+["min / max / sum / len","最小値・最大値・合計・要素数を返す組み込み関数。"],
+["タプル (a, b, c)","複数の値を1つにまとめたもの。リストと違って後から書き換えられない。<code>return a, b, c</code> と書くと自動でタプルになる。"],
+["アンパック","<code>lo, hi, mean = (2, 9, 5.0)</code> のように、左辺の変数に順番に分けて代入できる。数が合わないとエラー。"]],
+explain:`<p><code>return min(lst), max(lst), sum(lst) / len(lst)</code> は、3つの値を並べたタプル <code>(2, 9, 5.0)</code> を返す。受け取る側で <code>lo, hi, mean = ...</code> と書けば、それぞれの変数に分けて入る。</p>
+<p>/ は常に小数を返すので、平均は 5 ではなく 5.0 になる。数値計算の関数で (時刻, 値) のように複数の結果を返したいときの基本形。</p>`},
+{lv:2,id:"enum",title:"位置を全部探す",desc:`
+<p><code>positions(lst, target)</code> は lst の中で target と等しい要素の<b>添字</b>をすべてリストで返す。</p>
+<pre>positions([1, 3, 1, 2, 1], 1)  # → [0, 2, 4]</pre>`,
+starter:`def positions(lst, target):
+    pass
+
+print(positions([1, 3, 1, 2, 1], 1))
+`,
+hints:["要素と添字を同時に取り出すには <code>enumerate</code>：<code>for i, x in enumerate(lst):</code>","x が target と等しいときに i を集める。","<code>return [i for i, x in enumerate(lst) if x == target]</code>"],
+solution:`def positions(lst, target):
+    return [i for i, x in enumerate(lst) if x == target]
+`,
+tests:[
+["[1,3,1,2,1] で 1",`r = positions([1,3,1,2,1], 1)
+assert r == [0,2,4], f"結果: {r}"`],
+["見つからない → []",`assert positions([1,2,3], 9) == [], f"結果: {positions([1,2,3], 9)}"`],
+["文字列のリスト",`assert positions(["a","b","a"], "a") == [0,2]`]],
+tools:[
+["enumerate(lst)","(添字, 要素) の組を順に出す。<code>for i, x in enumerate([\"a\",\"b\"])</code> → (0,\"a\"), (1,\"b\")。<code>range(len(lst))</code> と書くより読みやすい。"],
+["内包表記の if","<code>[式 for … in … if 条件]</code> で、条件を満たすものだけ集める。"]],
+explain:`<p>enumerate は各要素に通し番号を付けて渡してくれる。i が添字、x が値。x == target のときだけ i をリストに集めれば、出現位置の一覧になる。</p>
+<p>同じことを <code>for i in range(len(lst)): if lst[i] == target: ...</code> と書くこともできるが、enumerate の方が意図が読み取りやすく、添字の書き間違いも起きにくい。</p>`},
+{lv:2,id:"zipdot",title:"zip で内積",desc:`
+<p>2つの同じ長さのリスト a, b の内積 Σ aᵢbᵢ を返す <code>dot(a, b)</code> を書こう（NumPy は使わない）。</p>
+<pre>dot([1, 2, 3], [4, 5, 6])  # → 32</pre>`,
+starter:`def dot(a, b):
+    pass
+
+print(dot([1, 2, 3], [4, 5, 6]))
+`,
+hints:["<code>zip(a, b)</code> は (a[0], b[0]), (a[1], b[1]), … の組を順に出す。","<code>for x, y in zip(a, b):</code> で積を足していく。","<code>return sum(x * y for x, y in zip(a, b))</code>"],
+solution:`def dot(a, b):
+    return sum(x * y for x, y in zip(a, b))
+`,
+tests:[
+["[1,2,3]·[4,5,6] = 32",`assert dot([1,2,3],[4,5,6]) == 32, f"結果: {dot([1,2,3],[4,5,6])}"`],
+["空なら 0",`assert dot([], []) == 0, f"結果: {dot([], [])}"`],
+["小数",`assert abs(dot([0.5, 2.0], [4.0, -1.0]) - 0.0) < 1e-12`],
+["NumPy なし",`assert "np." not in _src and "numpy" not in _src, "今回は純 Python で"`]],
+tools:[
+["zip(a, b)","複数のリストを先頭から並べて組にする。長さが違うと短い方に合わせて止まる。"],
+["sum(式 for ...)","ジェネレータ式。リストを作らずに値を1つずつ sum に渡す。<code>sum(k*k for k in range(4))</code> → 14。"],
+["for x, y in ...","組（タプル）を受け取るとき、その場で2つの変数に分けられる。"]],
+explain:`<p>zip が (1,4), (2,5), (3,6) の組を作り、それぞれの積 4, 10, 18 を sum が足して 32。空のリストなら何も足さないので sum の初期値 0 が返る。</p>
+<p>NumPy なら <code>a @ b</code> や <code>np.dot(a, b)</code> で一発だが、純 Python で「添字を使わずに2つのリストを並行して回す」ときは zip が基本の道具になる。</p>`},
+{lv:2,id:"sortkey",title:"並べ替えの基準を決める",desc:`
+<p><code>sort_by_length(words)</code> は単語のリストを<b>短い順</b>に並べた新しいリストを返す。同じ長さならアルファベット順。</p>
+<pre>sort_by_length(["pear", "fig", "apple", "kiwi"])
+# → ["fig", "kiwi", "pear", "apple"]</pre>`,
+starter:`def sort_by_length(words):
+    pass
+
+print(sort_by_length(["pear", "fig", "apple", "kiwi"]))
+`,
+hints:["<code>sorted(リスト, key=関数)</code> は、各要素に関数を適用した値を基準に並べ替える。","タプルは先頭から順に比較される。基準を <code>(長さ, 単語)</code> にすれば「長さ→同じならアルファベット順」になる。","<code>return sorted(words, key=lambda w: (len(w), w))</code>"],
+solution:`def sort_by_length(words):
+    return sorted(words, key=lambda w: (len(w), w))
+`,
+tests:[
+["長さ順・同じ長さは辞書順",`r = sort_by_length(["pear","fig","apple","kiwi"])
+assert r == ["fig","kiwi","pear","apple"], f"結果: {r}"`],
+["元のリストは変えない",`w = ["bb","a","ccc"]
+sort_by_length(w)
+assert w == ["bb","a","ccc"], f"元のリストが {w} に変わっている（.sort() ではなく sorted() を）"`]],
+tools:[
+["sorted(リスト, key=...)","並べ替えた<b>新しい</b>リストを返す。key に渡した関数の値の小さい順に並ぶ。<code>reverse=True</code> で大きい順。"],
+["lst.sort()","元のリストそのものを並べ替える（None を返す）。sorted との違いに注意。"],
+["タプルの比較","<code>(3, \"b\") &lt; (3, \"c\") &lt; (4, \"a\")</code>。1つ目で決まらなければ2つ目を比べる（辞書式順序）。"]],
+explain:`<p>key 関数は各単語を <code>(長さ, 単語)</code> というタプルに変換する。"pear"→(4,"pear")、"fig"→(3,"fig")…。sorted はこのタプルを比べて並べるので、まず長さで、長さが同じなら単語のアルファベット順で並ぶ。</p>
+<p>実験データで「エネルギーの高い順に粒子を並べる」といったときも、<code>sorted(particles, key=lambda p: p.energy, reverse=True)</code> のように同じ形で書ける。</p>`},
+{lv:2,id:"words",title:"単語の先頭を大文字に",desc:`
+<p>文字列の分割と結合。<code>capitalize_words(s)</code> は各単語の先頭を大文字にして、単語の間をスペース1つでつないだ文字列を返す。</p>
+<pre>capitalize_words("hello python world")  # → "Hello Python World"
+capitalize_words("  many   spaces ")    # → "Many Spaces"</pre>`,
+starter:`def capitalize_words(s):
+    pass
+
+print(capitalize_words("hello python world"))
+`,
+hints:["<code>s.split()</code>（引数なし）は空白で区切って単語のリストにする。連続した空白や前後の空白は無視される。","各単語は <code>w[0].upper() + w[1:]</code> で先頭だけ大文字にできる。最後に <code>\" \".join(リスト)</code> でつなぐ。","<code>return \" \".join(w[0].upper() + w[1:] for w in s.split())</code>"],
+solution:`def capitalize_words(s):
+    return " ".join(w[0].upper() + w[1:] for w in s.split())
+`,
+tests:[
+["hello python world",`r = capitalize_words("hello python world")
+assert r == "Hello Python World", f"結果: {r!r}"`],
+["余分な空白",`r = capitalize_words("  many   spaces ")
+assert r == "Many Spaces", f"結果: {r!r}（split() の引数なしを使うと楽）"`],
+["2文字目以降はそのまま",`r = capitalize_words("numPy is fun")
+assert r == "NumPy Is Fun", f"結果: {r!r}"`]],
+tools:[
+["s.split()","文字列を空白で区切ってリストにする。<code>\"a  b\".split()</code> → [\"a\",\"b\"]。<code>s.split(\",\")</code> のように区切り文字も指定できる。"],
+["\"区切り\".join(リスト)","文字列のリストを、区切りを挟んで1つの文字列にする。<code>\"-\".join([\"a\",\"b\"])</code> → \"a-b\"。"],
+["s.upper()","全部大文字にした新しい文字列（lower は小文字）。文字列は書き換えられないので、必ず新しい文字列が返る。"]],
+explain:`<p>split() で単語のリストにし、各単語の先頭1文字だけ upper() して残り <code>w[1:]</code> とつなぎ、join でスペース1つを挟んで1つの文字列に戻す。</p>
+<p>組み込みの <code>s.title()</code> や <code>w.capitalize()</code> もあるが、これらは2文字目以降を小文字にしてしまう（"numPy" → "Numpy"）。データファイルの1行を <code>line.split()</code> で数値の列に分けるのは、数値計算でも非常によく使う。</p>`},
+{lv:2,id:"safefloat",title:"エラーを受け止める",desc:`
+<p>例外処理の練習。<code>safe_float(s)</code> は文字列 s を float に変換して返す。変換できない文字列なら、エラーで止まらずに <code>None</code> を返す。</p>
+<pre>safe_float("3.14")  # → 3.14
+safe_float("abc")   # → None</pre>`,
+starter:`def safe_float(s):
+    pass
+
+print(safe_float("3.14"), safe_float("abc"))
+`,
+hints:["<code>float(\"abc\")</code> は ValueError というエラーを起こす。","<code>try:</code> の中で変換を試し、<code>except ValueError:</code> で失敗したときの処理を書く。","<pre>try:\n    return float(s)\nexcept ValueError:\n    return None</pre>"],
+solution:`def safe_float(s):
+    try:
+        return float(s)
+    except ValueError:
+        return None
+`,
+tests:[
+["\"3.14\" → 3.14",`assert safe_float("3.14") == 3.14`],
+["指数表記もOK",`assert safe_float("1e-3") == 0.001, f"結果: {safe_float('1e-3')}"`],
+["\"abc\" → None",`r = safe_float("abc")
+assert r is None, f"結果: {r!r}"`],
+["空文字列 → None",`assert safe_float("") is None`]],
+tools:[
+["try: / except エラー名:","try の中でエラーが起きたら、そこで中断して except の中に移る。エラーが起きなければ except は飛ばされる。"],
+["ValueError","値の形がおかしいときのエラー。<code>float(\"abc\")</code>, <code>int(\"3.5\")</code> など。他に ZeroDivisionError, KeyError, IndexError などがある。"],
+["None","「値がない」ことを表す特別な値。比較は <code>x is None</code> で行う。"]],
+explain:`<p>float(s) が成功すればその値を return して終わり。失敗すると ValueError が発生し、try の残りを飛ばして except に入り、None を返す。</p>
+<p>except で受けるエラーは具体的に書くのが大事。<code>except:</code> だけにすると、関数名のつづり間違いなど本来気付くべきバグまで握りつぶしてしまう。データファイルに "nan" や空欄が混じっているときの読み込みなどで使う。</p>`},
+{lv:2,id:"vec2",title:"2次元ベクトルのクラス",desc:`
+<p>クラスの基本。次の機能を持つ <code>Vec2</code> クラスを作ろう。</p>
+<ul><li><code>Vec2(x, y)</code> で作れて、<code>v.x</code>, <code>v.y</code> で成分を読める</li><li><code>v + w</code> で成分ごとの和（新しい Vec2）</li><li><code>v.norm()</code> で長さ √(x²+y²)</li></ul>
+<pre>v = Vec2(1, 2) + Vec2(3, 4)
+print(v.x, v.y)          # → 4 6
+print(Vec2(3, 4).norm()) # → 5.0</pre>`,
+starter:`import math
+
+class Vec2:
+    def __init__(self, x, y):
+        # ここで成分を覚える
+        pass
+
+    def __add__(self, other):
+        pass
+
+    def norm(self):
+        pass
+
+v = Vec2(1, 2) + Vec2(3, 4)
+print(v.x, v.y)
+`,
+hints:["<code>__init__</code> の中で <code>self.x = x</code> と書くと、そのオブジェクトに x を持たせられる。","<code>__add__(self, other)</code> は <code>self + other</code> のときに呼ばれる。<code>Vec2(self.x + other.x, …)</code> を返す。","<pre>def __init__(self, x, y):\n    self.x = x\n    self.y = y\n\ndef __add__(self, other):\n    return Vec2(self.x + other.x, self.y + other.y)\n\ndef norm(self):\n    return math.sqrt(self.x**2 + self.y**2)</pre>"],
+solution:`import math
+
+class Vec2:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+    def __add__(self, other):
+        return Vec2(self.x + other.x, self.y + other.y)
+
+    def norm(self):
+        return math.sqrt(self.x**2 + self.y**2)
+`,
+tests:[
+["成分を覚えている",`v = Vec2(1, 2)
+assert (v.x, v.y) == (1, 2), "self.x, self.y に代入しよう"`],
+["足し算",`v = Vec2(1, 2) + Vec2(3, 4)
+assert isinstance(v, Vec2), f"+ の結果が Vec2 でない: {v!r}"
+assert (v.x, v.y) == (4, 6), f"結果: ({v.x}, {v.y})"`],
+["norm",`assert abs(Vec2(3, 4).norm() - 5.0) < 1e-12, f"結果: {Vec2(3,4).norm()}"`],
+["元のベクトルは変わらない",`a = Vec2(1, 1); b = a + Vec2(2, 2)
+assert (a.x, a.y) == (1, 1), "+ は新しい Vec2 を返すようにしよう"`]],
+tools:[
+["class 名前:","新しい型（設計図）を作る。中に書いた def がその型のメソッドになる。"],
+["__init__(self, ...)","<code>Vec2(1, 2)</code> と書いたときに自動で呼ばれる初期化メソッド。"],
+["self","そのメソッドが呼ばれたオブジェクト自身。<code>self.x = x</code> でオブジェクトにデータを持たせる（属性）。"],
+["__add__ などの特殊メソッド","<code>a + b</code> は <code>a.__add__(b)</code> に読み替えられる。__sub__（−）、__mul__（*）、__repr__（表示）なども定義できる。"]],
+explain:`<p><code>Vec2(1, 2)</code> で空のオブジェクトが作られ、__init__ が self にそれを渡して呼ばれる。self.x = 1, self.y = 2 によってそのオブジェクトが成分を持つ。</p>
+<p><code>Vec2(1,2) + Vec2(3,4)</code> は Python が <code>Vec2(1,2).__add__(Vec2(3,4))</code> に読み替えて実行し、成分ごとの和で新しい Vec2(4,6) を作って返す。粒子（位置・速度・質量）をまとめて扱いたいときなどに使う形。</p>`},
+// ---------- Lv3 ----------
+{lv:3,id:"np_make",title:"リストを配列にする",desc:`
+<p>NumPy の最初の一歩。リストを受け取って、<b>小数（float）の NumPy 配列</b>にして返す <code>to_array(lst)</code> を書こう。</p>
+<pre>to_array([1, 2, 3])   # → array([1., 2., 3.])</pre>
+<p>見た目はリストと似ているが、中身は「同じ型の数がぎっしり並んだ箱」になる。</p>`,
+starter:`import numpy as np
+
+def to_array(lst):
+    pass
+
+a = to_array([1, 2, 3])
+print(a, type(a), a.dtype)
+`,
+hints:["<code>np.array(リスト)</code> で配列が作れる。","要素の型は <code>dtype=float</code> で指定できる。指定しないと整数のリストからは整数の配列になる。","<code>return np.array(lst, dtype=float)</code>"],
+solution:`import numpy as np
+
+def to_array(lst):
+    return np.array(lst, dtype=float)
+`,
+tests:[
+["NumPy 配列を返す",`a = to_array([1, 2, 3])
+assert isinstance(a, np.ndarray), f"型が {type(a).__name__}（np.array で作ろう）"`],
+["要素が float",`a = to_array([1, 2, 3])
+assert a.dtype == np.float64, f"dtype が {a.dtype}（dtype=float を指定しよう）"`],
+["値が正しい",`assert list(to_array([4, 5])) == [4.0, 5.0]`]],
+tools:[
+["import numpy as np","NumPy を np という短い名前で読み込む。以降 <code>np.〇〇</code> で NumPy の機能を使う。ほぼ全員がこの書き方をする。"],
+["np.array(リスト)","リスト（やリストのリスト）から配列を作る。"],
+["dtype","配列の要素の型。<code>float64</code>（小数）、<code>int64</code>（整数）、<code>bool</code> など。1つの配列の中は全部同じ型になる。<code>a.dtype</code> で確認できる。"],
+["type(a)","Python の型を調べる。NumPy 配列は <code>numpy.ndarray</code>。"]],
+explain:`<p><code>np.array([1, 2, 3], dtype=float)</code> は、3つの数を float64 として連続したメモリに並べた配列を作る。リストは「いろいろな型の物への参照を並べた棚」だが、配列は「同じ型の数をすき間なく並べた箱」。この違いのおかげで、まとめて高速に計算できる。</p>
+<p>整数の配列のまま割り算の結果を代入すると、小数が切り捨てられる。物理量を扱うなら、最初から float にしておくのが安全。</p>`},
+{lv:3,id:"np_shape",title:"配列の形を調べる",desc:`
+<p>配列には「形」がある。配列 a を受け取って、<code>(次元数, 形, 要素数)</code> をタプルで返す <code>shape_info(a)</code> を書こう。</p>
+<pre>a = np.array([[1, 2, 3],
+              [4, 5, 6]])
+shape_info(a)   # → (2, (2, 3), 6)</pre>`,
+starter:`import numpy as np
+
+def shape_info(a):
+    pass
+
+a = np.array([[1, 2, 3], [4, 5, 6]])
+print(shape_info(a))
+`,
+hints:["配列には <code>a.ndim</code>（次元数）、<code>a.shape</code>（形）、<code>a.size</code>（要素数）という属性がある。","属性なので後ろに () は付けない。","<code>return a.ndim, a.shape, a.size</code>"],
+solution:`import numpy as np
+
+def shape_info(a):
+    return a.ndim, a.shape, a.size
+`,
+tests:[
+["2行3列",`r = shape_info(np.array([[1,2,3],[4,5,6]]))
+assert r == (2, (2, 3), 6), f"結果: {r}"`],
+["1次元",`r = shape_info(np.array([7, 8, 9, 10]))
+assert r == (1, (4,), 4), f"結果: {r}（1次元の形は (4,) とカンマ付きのタプル）"`],
+["3次元",`r = shape_info(np.zeros((2, 3, 4)))
+assert r == (3, (2, 3, 4), 24), f"結果: {r}"`]],
+tools:[
+["a.shape","各軸の長さのタプル。2行3列なら (2, 3)、長さ4の1次元なら (4,)。"],
+["a.ndim","軸の数（次元数）。len(a.shape) と同じ。"],
+["a.size","全要素数。shape の積。"],
+["属性とメソッド","<code>a.shape</code> は値（属性）なので () なし。<code>a.sum()</code> は計算（メソッド）なので () が必要。"]],
+explain:`<p>2行3列の配列は、軸0（縦、長さ2）と軸1（横、長さ3）の2つの軸を持つので、ndim=2、shape=(2,3)、size=6。</p>
+<p>NumPy で一番多いエラーは形の食い違い。思った結果にならないときは、まず <code>print(a.shape)</code> で形を確認する癖をつけると、ほとんどの問題がすぐ見つかる。粒子 N 個の位置なら (N, 3)、時刻 T ステップ分なら (T, N, 3)、のように形と意味を対応させて考える。</p>`},
+{lv:3,id:"np_scalar",title:"配列と数の計算",desc:`
+<p>摂氏温度の配列を受け取り、絶対温度（ケルビン、+273.15）の配列を返す <code>to_kelvin(t)</code> を書こう。for は使わずに。</p>
+<pre>to_kelvin(np.array([0.0, 100.0, -273.15]))
+# → array([273.15, 373.15,   0.  ])</pre>`,
+starter:`import numpy as np
+
+def to_kelvin(t):
+    pass
+
+print(to_kelvin(np.array([0.0, 100.0, -273.15])))
+`,
+hints:["配列に数を足すと、全要素にその数が足される。","for で1つずつ足す必要はない。","<code>return t + 273.15</code>"],
+solution:`import numpy as np
+
+def to_kelvin(t):
+    return t + 273.15
+`,
+tests:[
+["値が正しい",`r = to_kelvin(np.array([0.0, 100.0, -273.15]))
+assert np.allclose(r, [273.15, 373.15, 0.0]), f"結果: {r}"`],
+["形が変わらない",`r = to_kelvin(np.zeros((2, 3)))
+assert np.shape(r) == (2, 3), f"形が {np.shape(r)}"`],
+["for なし",`assert "for " not in _src, "配列 + 数 で一度に計算できる"`]],
+tools:[
+["配列 + 数","全要素に同じ数を足す。<code>-</code> <code>*</code> <code>/</code> <code>**</code> も同じ。"],
+["リストとの違い","リストでは <code>[1,2] * 2</code> → [1,2,1,2]（繰り返し）、<code>[1,2] + 1</code> はエラー。配列なら <code>np.array([1,2]) * 2</code> → [2,4]。"],
+["np.allclose(a, b)","2つの配列がほぼ等しいかを調べる（小数の丸め誤差を許す）。小数を == で比べるのは危ない。"]],
+explain:`<p><code>t + 273.15</code> と書くだけで、NumPy が全要素に 273.15 を足した新しい配列を作る。形は元と同じで、2次元の配列でも同じように動く。</p>
+<p>これがベクトル化の最も基本的な形。数式 T = t + 273.15 をそのままコードにでき、ループを書かなくてよい。元の配列 t は変わらない（新しい配列が返る）。</p>`},
+{lv:3,id:"np_two",title:"配列どうしの計算",desc:`
+<p>同じ長さの配列 a, b を受け取り、<b>要素ごとの和</b>と<b>要素ごとの積</b>をタプルで返す <code>add_and_mul(a, b)</code> を書こう。</p>
+<pre>add_and_mul(np.array([1, 2, 3]), np.array([10, 20, 30]))
+# → (array([11, 22, 33]), array([10, 40, 90]))</pre>`,
+starter:`import numpy as np
+
+def add_and_mul(a, b):
+    pass
+
+s, p = add_and_mul(np.array([1, 2, 3]), np.array([10, 20, 30]))
+print(s, p)
+`,
+hints:["配列どうしの + や * は、同じ位置の要素どうしで計算される。","タプルは <code>return x, y</code> で返せる。","<code>return a + b, a * b</code>"],
+solution:`import numpy as np
+
+def add_and_mul(a, b):
+    return a + b, a * b
+`,
+tests:[
+["和と積",`s, p = add_and_mul(np.array([1,2,3]), np.array([10,20,30]))
+assert list(s) == [11,22,33], f"和: {s}"
+assert list(p) == [10,40,90], f"積: {p}"`],
+["小数でも",`s, p = add_and_mul(np.array([0.5, 2.0]), np.array([4.0, -1.0]))
+assert np.allclose(s, [4.5, 1.0]) and np.allclose(p, [2.0, -2.0])`]],
+tools:[
+["a + b, a * b","同じ形の配列どうしは、同じ位置の要素どうしで計算する。* は行列の積ではない（行列の積は <code>@</code>）。"],
+["形が合わないとき","長さ3と長さ4の配列を足すとエラー（ValueError: operands could not be broadcast）。"]],
+explain:`<p>a + b は [1+10, 2+20, 3+30]、a * b は [1·10, 2·20, 3·30]。数学のベクトルの和は要素ごとの和と同じだが、ベクトルの「積」には内積・外積などいろいろある。NumPy の * はそのどれでもなく、単に要素ごとの積であることに注意。内積は <code>a @ b</code> または <code>np.dot(a, b)</code>。</p>
+<p>物理では「質量の配列 × 加速度の配列」のように、粒子ごとに対応する量を掛ける場面でそのまま使える。</p>`},
+{lv:3,id:"np_index",title:"配列から取り出す",desc:`
+<p>1次元配列 a から次の3つを取り出してタプルで返す <code>pick(a)</code> を書こう。</p>
+<ol><li>先頭の要素</li><li>最後の要素</li><li>添字 2〜4 の部分（3つ）</li></ol>
+<pre>pick(np.array([10, 20, 30, 40, 50, 60]))
+# → (10, 60, array([30, 40, 50]))</pre>`,
+starter:`import numpy as np
+
+def pick(a):
+    pass
+
+print(pick(np.array([10, 20, 30, 40, 50, 60])))
+`,
+hints:["添字の付け方はリストと同じ。先頭は <code>a[0]</code>、最後は <code>a[-1]</code>。","スライス <code>a[2:5]</code> は添字 2, 3, 4（5 は含まない）。","<code>return a[0], a[-1], a[2:5]</code>"],
+solution:`import numpy as np
+
+def pick(a):
+    return a[0], a[-1], a[2:5]
+`,
+tests:[
+["先頭と最後",`f, l, m = pick(np.array([10,20,30,40,50,60]))
+assert f == 10 and l == 60, f"先頭 {f}, 最後 {l}"`],
+["添字 2〜4",`f, l, m = pick(np.array([10,20,30,40,50,60]))
+assert list(m) == [30,40,50], f"結果: {m}（a[2:5] は 5 を含まない）"`]],
+tools:[
+["a[i]","i 番目の要素（0 始まり）。負の数は後ろから。"],
+["a[開始:終了]","開始〜終了の手前まで。リストと同じ書き方。"],
+["スライスはビュー","NumPy のスライスは元の配列の「窓」で、コピーではない。<code>m = a[2:5]; m[0] = 0</code> とすると a も変わる。独立させたいなら <code>a[2:5].copy()</code>。"]],
+explain:`<p>取り出し方はリストとほぼ同じ。大きな違いは、スライスがコピーを作らず元のデータを指すこと（ビュー）。大きな配列の一部を扱っても余計なメモリを使わない反面、書き換えると元にも反映される。</p>
+<p>この性質は Lv4 の「密度の下限処理」で罠として出てくる。</p>`},
+{lv:3,id:"np_init",title:"配列を用意する",desc:`
+<p>計算の前に配列を用意する関数たち。長さ n を受け取り、次の3つをタプルで返す <code>init_arrays(n)</code> を書こう。</p>
+<ol><li>全部 0 の配列</li><li>全部 1 の配列</li><li>0 から 1 まで（両端を含む）等間隔に n 点並べた配列</li></ol>
+<pre>init_arrays(5)
+# → (array([0.,0.,0.,0.,0.]), array([1.,1.,1.,1.,1.]),
+#    array([0.  , 0.25, 0.5 , 0.75, 1.  ]))</pre>`,
+starter:`import numpy as np
+
+def init_arrays(n):
+    pass
+
+z, o, x = init_arrays(5)
+print(z, o, x)
+`,
+hints:["<code>np.zeros(n)</code> と <code>np.ones(n)</code> がある。","等間隔の点は <code>np.linspace(始点, 終点, 個数)</code>。終点も含まれる。","<code>return np.zeros(n), np.ones(n), np.linspace(0, 1, n)</code>"],
+solution:`import numpy as np
+
+def init_arrays(n):
+    return np.zeros(n), np.ones(n), np.linspace(0, 1, n)
+`,
+tests:[
+["zeros と ones",`z, o, x = init_arrays(5)
+assert np.shape(z) == (5,) and np.all(z == 0), f"1つ目: {z}"
+assert np.shape(o) == (5,) and np.all(o == 1), f"2つ目: {o}"`],
+["linspace",`z, o, x = init_arrays(5)
+assert np.allclose(x, [0, 0.25, 0.5, 0.75, 1]), f"3つ目: {x}（終点 1 も含めて n 点）"`]],
+tools:[
+["np.zeros(n) / np.ones(n)","0 または 1 で埋めた長さ n の配列。<code>np.zeros((3, 4))</code> のように形をタプルで渡せば2次元も作れる。"],
+["np.linspace(a, b, n)","a から b まで（両端を含む）等間隔に n 点。間隔は (b−a)/(n−1)。"],
+["np.arange(a, b, step)","range の配列版（b は含まない）。小数刻みは端点が不安定なので linspace の方が安全。"],
+["np.all(条件)","全要素が条件を満たせば True。"]],
+explain:`<p>zeros は「結果を入れる箱を先に用意する」ときに使う（例：時間発展の結果を書き込む配列）。linspace は格子や時刻の点を作るときの定番で、「何等分か」ではなく「何点か」を指定することに注意。区間を 4 等分すると点は 5 個になる。</p>
+<p>ones は「全部 1」から始めて、後で係数を掛けるような場面で使う。</p>`},
+{lv:3,id:"np_ufunc",title:"関数を配列に適用する",desc:`
+<p>ガウス関数 <code>exp(−(x−μ)² / (2σ²))</code> を配列 x の全点で計算する <code>gaussian(x, mu, sigma)</code> を書こう。for は使わずに。</p>
+<pre>gaussian(np.array([0.0, 1.0, 2.0]), 1.0, 1.0)
+# → array([0.6065, 1.    , 0.6065])</pre>`,
+starter:`import numpy as np
+
+def gaussian(x, mu, sigma):
+    pass
+
+print(gaussian(np.array([0.0, 1.0, 2.0]), 1.0, 1.0))
+`,
+hints:["指数関数は <code>np.exp</code>。配列を渡すと全要素に適用される。","<code>math.exp</code> は数1つしか受け取れないので、配列には np.exp を使う。","<code>return np.exp(-(x - mu)**2 / (2 * sigma**2))</code>"],
+solution:`import numpy as np
+
+def gaussian(x, mu, sigma):
+    return np.exp(-(x - mu)**2 / (2 * sigma**2))
+`,
+tests:[
+["値が正しい",`r = gaussian(np.array([0.0, 1.0, 2.0]), 1.0, 1.0)
+assert np.allclose(r, [np.exp(-0.5), 1.0, np.exp(-0.5)]), f"結果: {r}"`],
+["中心で 1、σ だけ離れると e^(-1/2)",`r = gaussian(np.array([3.0, 5.0]), 3.0, 2.0)
+assert np.allclose(r, [1.0, np.exp(-0.5)]), f"結果: {r}"`],
+["for なし",`assert "for " not in _src, "np.exp に配列ごと渡そう"`]],
+tools:[
+["np.exp, np.sin, np.sqrt, np.log …","配列の全要素に適用される数学関数（ユニバーサル関数）。数1つにも使える。"],
+["math.exp との違い","math の関数は数1つ専用。配列を渡すと TypeError。NumPy を使うコードでは np の方を使う。"],
+["-(x - mu)**2","** は単項の − より先に計算されるので、−((x−μ)²) の意味になる。"]],
+explain:`<p>x − mu、**2、/ (2σ²)、マイナス、np.exp の順に、どの段階も配列全体にまとめて適用される。結果は x と同じ形の配列。</p>
+<p>数式をほぼそのまま1行に書けるのが NumPy の強み。スペクトル線の形やプロファイルの初期条件など、物理量の分布を作るときによく使う形。</p>`},
+{lv:3,id:"np_agg",title:"合計・平均・最大",desc:`
+<p>配列 a について <code>(合計, 平均, 最大値, 最大値の位置)</code> をタプルで返す <code>summary(a)</code> を書こう。</p>
+<pre>summary(np.array([3, 7, 2, 8, 5]))   # → (25, 5.0, 8, 3)</pre>`,
+starter:`import numpy as np
+
+def summary(a):
+    pass
+
+print(summary(np.array([3, 7, 2, 8, 5])))
+`,
+hints:["配列のメソッド <code>a.sum()</code>, <code>a.mean()</code>, <code>a.max()</code> がある。","最大値がある<b>位置（添字）</b>は <code>a.argmax()</code>。","<code>return a.sum(), a.mean(), a.max(), a.argmax()</code>"],
+solution:`import numpy as np
+
+def summary(a):
+    return a.sum(), a.mean(), a.max(), a.argmax()
+`,
+tests:[
+["4つとも正しい",`r = summary(np.array([3, 7, 2, 8, 5]))
+assert tuple(r) == (25, 5.0, 8, 3), f"結果: {r}"`],
+["負の数",`s, m, mx, i = summary(np.array([-4.0, -1.0, -9.0]))
+assert (s, mx, i) == (-14.0, -1.0, 1) and abs(m + 14/3) < 1e-12, f"結果: {(s, m, mx, i)}"`]],
+tools:[
+["a.sum() / a.mean()","合計と平均。<code>np.sum(a)</code> のように関数の形でも書ける。"],
+["a.max() / a.min()","最大値と最小値。"],
+["a.argmax() / a.argmin()","最大値・最小値の<b>添字</b>（同じ値が複数あれば最初のもの）。"],
+["a.std()","標準偏差。"]],
+explain:`<p>これらは配列全体を1つの数にまとめる「集約」の操作。中では C のループが回っているので、Python の sum(lst) よりずっと速い。</p>
+<p>argmax は「いつ最大になったか」を知りたいときに便利。例えば時間変化の配列から、温度が最大になった時刻を <code>t[T.argmax()]</code> で取り出せる。</p>`},
+{lv:3,id:"np_bool",title:"条件で選び出す",desc:`
+<p>配列 a のうち<b>正の要素</b>について、<code>(個数, 正の要素だけの配列)</code> を返す <code>positives(a)</code> を書こう。for は使わずに。</p>
+<pre>positives(np.array([3, -1, 0, 5, -2]))   # → (2, array([3, 5]))</pre>`,
+starter:`import numpy as np
+
+def positives(a):
+    pass
+
+print(positives(np.array([3, -1, 0, 5, -2])))
+`,
+hints:["<code>a &gt; 0</code> は [True, False, False, True, False] のような True/False の配列になる。","この True/False の配列を添字に使うと、True の位置だけ取り出せる：<code>a[a &gt; 0]</code>。個数は True の数＝ <code>(a &gt; 0).sum()</code>。","<pre>mask = a > 0\nreturn mask.sum(), a[mask]</pre>"],
+solution:`import numpy as np
+
+def positives(a):
+    mask = a > 0
+    return mask.sum(), a[mask]
+`,
+tests:[
+["個数と中身",`n, p = positives(np.array([3, -1, 0, 5, -2]))
+assert n == 2, f"個数: {n}（0 は正ではない）"
+assert list(p) == [3, 5], f"中身: {p}"`],
+["正の要素がない",`n, p = positives(np.array([-1.0, -2.0]))
+assert n == 0 and len(p) == 0, f"結果: {(n, p)}"`],
+["for なし",`assert "for " not in _src, "a[a > 0] の形で書こう"`]],
+tools:[
+["a > 0","要素ごとの比較で、True/False（bool）の配列ができる。"],
+["a[ブール配列]","True の位置の要素だけを集めた新しい配列（ブールインデックス）。"],
+["ブール配列.sum()","True を 1、False を 0 として足すので、True の個数になる。"],
+["& と |","条件の「かつ」「または」。<code>a[(a &gt; 0) &amp; (a &lt; 10)]</code> のように、各条件を括弧で囲む（and/or は配列に使えない）。"]],
+explain:`<p><code>a &gt; 0</code> で各要素が条件を満たすかの「マスク」を作り、それを添字にすると条件を満たす要素だけが抜き出される。True=1 として足せば個数になる。</p>
+<p>「温度が 100 K 以下の格子点だけ」「エネルギーが負の粒子だけ」のように、シミュレーション結果を条件で絞り込むときの基本の道具。</p>`},
+{lv:3,id:"np_2d",title:"2次元配列の行と列",desc:`
+<p>2次元配列（行列）M から次の3つを取り出してタプルで返す <code>parts(M)</code> を書こう。</p>
+<ol><li>1行2列目の要素（添字は 0 始まりで <code>[1, 2]</code>）</li><li>0 行目全体</li><li>1 列目全体</li></ol>
+<pre>M = np.array([[1, 2, 3],
+              [4, 5, 6]])
+parts(M)   # → (6, array([1, 2, 3]), array([2, 5]))</pre>`,
+starter:`import numpy as np
+
+def parts(M):
+    pass
+
+M = np.array([[1, 2, 3], [4, 5, 6]])
+print(parts(M))
+`,
+hints:["2次元配列の要素は <code>M[行, 列]</code> で取り出す。","<code>:</code> は「その軸は全部」。0 行目全体は <code>M[0, :]</code>、1 列目全体は <code>M[:, 1]</code>。","<code>return M[1, 2], M[0, :], M[:, 1]</code>"],
+solution:`import numpy as np
+
+def parts(M):
+    return M[1, 2], M[0, :], M[:, 1]
+`,
+tests:[
+["要素 [1, 2]",`e, r, c = parts(np.array([[1,2,3],[4,5,6]]))
+assert e == 6, f"結果: {e}（行が先、列が後）"`],
+["0 行目",`e, r, c = parts(np.array([[1,2,3],[4,5,6]]))
+assert list(r) == [1,2,3], f"結果: {r}"`],
+["1 列目",`e, r, c = parts(np.array([[1,2,3],[4,5,6]]))
+assert list(c) == [2,5], f"結果: {c}"`]],
+tools:[
+["M[i, j]","i 行 j 列の要素。リストのリストの <code>M[i][j]</code> と同じ意味だが、こちらが NumPy の普通の書き方。"],
+["M[i, :] / M[:, j]","i 行目全体／j 列目全体。<code>:</code> は「その軸の全部」。"],
+["M[0:2, 1:3]","行も列もスライスで切り出せる（部分行列）。"],
+["位置の配列での意味","粒子 N 個の位置 x（形 (N,3)）なら、<code>x[:, 0]</code> は全粒子の x 座標、<code>x[5, :]</code> は5番目の粒子の位置ベクトル。"]],
+explain:`<p>2次元配列では、角括弧の中にカンマ区切りで「行, 列」を書く。<code>:</code> を置いた軸は全部取るので、<code>M[:, 1]</code> は「全部の行の 1 列目」＝縦一列になる。</p>
+<p>(N, 3) の位置配列で <code>x[:, 2]</code> と書けば全粒子の z 座標が一度に取れる。Lv4 の運動エネルギーや距離行列は、この見方ができると読みやすくなる。</p>`},
+{lv:3,id:"np_axis",title:"行ごと・列ごとに足す",desc:`
+<p>axis の練習。2次元配列 M の<b>各行の和</b>と<b>各列の和</b>をタプルで返す <code>row_col_sums(M)</code> を書こう。</p>
+<pre>M = np.array([[1, 2, 3],
+              [4, 5, 6]])
+row_col_sums(M)   # → (array([ 6, 15]), array([5, 7, 9]))</pre>
+<p>これができれば Lv4 の運動エネルギー（<code>.sum(axis=1)</code>）はすぐ解ける。</p>`,
+starter:`import numpy as np
+
+def row_col_sums(M):
+    pass
+
+M = np.array([[1, 2, 3], [4, 5, 6]])
+print(row_col_sums(M))
+`,
+hints:["<code>M.sum(axis=…)</code> の axis は「どの軸を潰して足すか」。形 (2,3) の軸0は縦（長さ2）、軸1は横（長さ3）。","各行の和は横に足す＝軸1を潰す → <code>axis=1</code>、結果の形は (2,)。各列の和は <code>axis=0</code>。","<code>return M.sum(axis=1), M.sum(axis=0)</code>"],
+solution:`import numpy as np
+
+def row_col_sums(M):
+    return M.sum(axis=1), M.sum(axis=0)
+`,
+tests:[
+["各行の和",`r, c = row_col_sums(np.array([[1,2,3],[4,5,6]]))
+assert list(r) == [6, 15], f"行の和: {r}（axis=1）"`],
+["各列の和",`r, c = row_col_sums(np.array([[1,2,3],[4,5,6]]))
+assert list(c) == [5, 7, 9], f"列の和: {c}（axis=0）"`],
+["形 (4,3) でも",`M = np.arange(12).reshape(4, 3)
+r, c = row_col_sums(M)
+assert np.shape(r) == (4,) and np.shape(c) == (3,), f"形: {np.shape(r)}, {np.shape(c)}"`]],
+tools:[
+["M.sum(axis=1)","軸1（横）方向に足す → 各行の和。形 (N, M) → (N,)。"],
+["M.sum(axis=0)","軸0（縦）方向に足す → 各列の和。形 (N, M) → (M,)。"],
+["覚え方","「指定した軸が消える」。(2,3) に axis=1 なら 3 が消えて (2,)。mean, max, std なども同じ axis の規則で動く。"],
+["np.arange(12).reshape(4, 3)","0〜11 を 4行3列に並べ直す（テストで使用）。"]],
+explain:`<p>axis=1 は「列番号を動かしながら足す」なので、各行の中で 1+2+3=6, 4+5+6=15。axis=0 は「行番号を動かしながら足す」なので、各列で 1+4=5, 2+5=7, 3+6=9。</p>
+<p>位置や速度の配列 (N, 3) なら、<code>(v**2).sum(axis=1)</code> は粒子ごとの |v|²（x,y,z を足す）、<code>v.sum(axis=0)</code> は全粒子の合計ベクトル（例：全運動量）になる。どちらの軸を消したいかを、形で考えるのがコツ。</p>`},
+// ---------- Lv4 ----------
+{lv:4,id:"arange",title:"NumPy で配列を作る",desc:`
+<p>NumPy の第一歩。<code>odd_squares_np(n)</code> は n 未満の正の奇数の二乗を <b>NumPy 配列</b>で返す。for は使わずに。</p>
+<pre>odd_squares_np(10)  # → array([ 1,  9, 25, 49, 81])</pre>
+<p>Lv2 の内包表記版と比べてみよう。</p>`,
+starter:`import numpy as np
+
+def odd_squares_np(n):
+    pass
+
+print(odd_squares_np(10))
+`,
+hints:["<code>np.arange(start, stop, step)</code> は range の NumPy 版で、配列を返す。","配列に <code>**2</code> をすると全要素が二乗される。","<code>return np.arange(1, n, 2)**2</code>"],
+solution:`import numpy as np
+
+def odd_squares_np(n):
+    return np.arange(1, n, 2)**2
+`,
+tests:[
+["値が正しい",`r = odd_squares_np(10)
+assert list(r) == [1,9,25,49,81], f"結果: {r}"`],
+["NumPy 配列で返す",`assert isinstance(odd_squares_np(10), np.ndarray), "np.ndarray を返そう"`],
+["for なし",`assert "for " not in _src, "配列の演算で書こう"`]],
+tools:[
+["np.arange(start, stop, step)","range と同じ数の並びを NumPy 配列で作る。小数の刻みも使えるが、端点の扱いが紛らわしいので小数なら linspace の方が安全。"],
+["配列 ** 2","全要素をまとめて二乗する。+ − * / も要素ごと。スカラーとの演算も各要素に適用される。"],
+["np.ndarray","NumPy 配列の型。<code>a.shape</code>（形）、<code>a.dtype</code>（要素の型）、<code>len(a)</code> などで中身を確かめられる。"]],
+explain:`<p><code>np.arange(1, n, 2)</code> が [1, 3, 5, 7, 9] という配列を作り、<code>**2</code> で全要素を一度に二乗する。Python のリストに **2 はできない（エラーになる）が、NumPy 配列は数学のベクトルのように演算できる。</p>
+<p>これが「ベクトル化」の最小の例。ループは NumPy の内部（C）で回るので、要素数が多いほど純 Python との速度差が大きくなる。</p>`},
+{lv:4,id:"floor",title:"密度の下限処理",desc:`
+<p>シミュレーションでは数値誤差で密度が負になることがある。配列 <code>rho</code> のうち <code>floor</code> 未満の値を <code>floor</code> に置き換えた<b>新しい配列</b>を返す <code>floor_density(rho, floor)</code> を書こう。</p>
+<p><b>元の rho は書き換えない</b>こと（ここが罠）。</p>`,
+starter:`import numpy as np
+
+def floor_density(rho, floor):
+    pass
+
+rho = np.array([1e-3, -2.0, 0.0, 5.0])
+print(floor_density(rho, 1e-10))
+print(rho)   # 元の配列は変わっていないこと
+`,
+hints:["<code>rho[rho &lt; floor] = floor</code> は元の配列を書き換えてしまう。先に <code>.copy()</code> するか…","…要素ごとの最大値をとる関数 <code>np.maximum(a, b)</code> を使えば、新しい配列が返る。","<code>return np.maximum(rho, floor)</code>"],
+solution:`import numpy as np
+
+def floor_density(rho, floor):
+    return np.maximum(rho, floor)
+`,
+tests:[
+["値が正しい",`r = floor_density(np.array([1e-3,-2.,0.,5.]), 1e-10)
+assert np.allclose(r, [1e-3,1e-10,1e-10,5.], rtol=0, atol=1e-15), f"結果: {r}"`],
+["元の配列を書き換えない",`rho = np.array([1e-3,-2.,0.,5.])
+floor_density(rho, 1e-10)
+assert rho[1] == -2.0, "元の rho が書き換わっている（ビューとコピーの違いに注意）"`]]},
+{lv:4,id:"stdz",title:"標準化",desc:`
+<p>データを平均 0・標準偏差 1 にそろえる「標準化」<code>(x − 平均) / 標準偏差</code> を返す <code>standardize(x)</code> を書こう。</p>`,
+starter:`import numpy as np
+
+def standardize(x):
+    pass
+
+z = standardize(np.array([2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0]))
+print(z, z.mean(), z.std())
+`,
+hints:["配列には <code>x.mean()</code>（平均）と <code>x.std()</code>（標準偏差）というメソッドがある。","配列からスカラーを引いたり割ったりすると、全要素に適用される。","<code>return (x - x.mean()) / x.std()</code>"],
+solution:`import numpy as np
+
+def standardize(x):
+    return (x - x.mean()) / x.std()
+`,
+tests:[
+["平均 0、標準偏差 1",`z = standardize(np.array([2.,4,4,4,5,5,7,9]))
+assert abs(z.mean()) < 1e-12 and abs(z.std() - 1) < 1e-12, f"平均 {z.mean():.3g}, 標準偏差 {z.std():.3g}"`],
+["値が正しい",`z = standardize(np.array([2.,4,4,4,5,5,7,9]))
+assert np.allclose(z, [-1.5,-0.5,-0.5,-0.5,0,0,1,2]), f"結果: {z}"`],
+["入力を書き換えない",`x = np.array([1.,2,3]); standardize(x)
+assert np.array_equal(x, [1,2,3]), "x -= ... のように元の配列を書き換えないで"`]],
+tools:[
+["x.mean() / np.mean(x)","平均値。axis を指定すれば行ごと・列ごとにも計算できる。"],
+["x.std()","標準偏差（デフォルトは N で割る母標準偏差）。不偏標準偏差（N−1 で割る）は <code>x.std(ddof=1)</code>。"],
+["配列とスカラーの演算","<code>x - 3.0</code> は全要素から 3 を引く。ブロードキャストの一番簡単な形。"]],
+explain:`<p>x.mean() と x.std() はどちらもスカラー（数1つ）。それを配列 x から引き、割ると、全要素にまとめて適用される。結果は新しい配列なので、元の x は変わらない。</p>
+<p>この例のデータは平均 5、標準偏差 2 なので、2 → (2−5)/2 = −1.5 になる。ddof の違い（N で割るか N−1 で割るか）は、統計処理で結果が合わないときによくある原因。</p>`},
+{lv:4,id:"firstabove",title:"しきい値を最初に超える位置",desc:`
+<p><code>first_above(a, thr)</code> は配列 a の中で thr を<b>超える</b>最初の要素の添字を返す。1つもなければ <code>-1</code>。for は使わずに。</p>
+<pre>first_above(np.array([1, 5, 2, 8]), 4)   # → 1
+first_above(np.array([1, 5, 2, 8]), 10)  # → -1</pre>
+<p>シミュレーションで「密度が初めて 10⁵ を超えた時刻」を探すときなどに使う。</p>`,
+starter:`import numpy as np
+
+def first_above(a, thr):
+    pass
+
+print(first_above(np.array([1, 5, 2, 8]), 4))
+`,
+hints:["<code>a &gt; thr</code> は True/False の配列。","<code>np.argmax(ブール配列)</code> は最初の True の添字を返す。ただし True が1つもないと 0 を返すので、<code>mask.any()</code> で先に確認する。","<pre>mask = a > thr\nif not mask.any():\n    return -1\nreturn int(np.argmax(mask))</pre>"],
+solution:`import numpy as np
+
+def first_above(a, thr):
+    mask = a > thr
+    if not mask.any():
+        return -1
+    return int(np.argmax(mask))
+`,
+tests:[
+["[1,5,2,8], 4 → 1",`r = first_above(np.array([1,5,2,8]), 4)
+assert r == 1, f"結果: {r}"`],
+["見つからない → -1",`r = first_above(np.array([1,5,2,8]), 10)
+assert r == -1, f"結果: {r}（argmax は全部 False でも 0 を返す）"`],
+["先頭が条件を満たす",`assert first_above(np.array([9,1,1]), 4) == 0`],
+["「超える」なので等しいのは含まない",`assert first_above(np.array([4,4,5]), 4) == 2`],
+["for なし",`assert "for " not in _src, "ブール配列と argmax で書こう"`]],
+tools:[
+["a > thr","要素ごとの比較で、True/False の配列（ブール配列）ができる。"],
+["np.argmax(a)","最大値の（最初の）添字。ブール配列では True が 1、False が 0 扱いなので「最初の True の位置」になる。"],
+["mask.any() / mask.all()","1つでも True があれば True／全部 True なら True。"],
+["np.nonzero(mask) / np.where(mask)","True の位置をすべて返す（タプルで返る点に注意）。<code>np.nonzero(mask)[0]</code> が添字の配列。"]],
+explain:`<p>まず <code>a &gt; thr</code> で条件を満たすかどうかの配列 [False, True, False, True] を作る。argmax は「最大値が最初に現れる位置」を返し、True=1 が最大なので最初の True の添字 1 になる。</p>
+<p>落とし穴は、全部 False のときも最大値 0 の最初の位置として 0 を返すこと。だから any() で「そもそも1つでもあるか」を先に確かめる。int() は NumPy の整数型を普通の int に直しているだけ。</p>`},
+{lv:4,id:"ke",title:"粒子の運動エネルギー",desc:`
+<p>NumPy でループを消す練習。質量 <code>m</code>（形 (N,)）と速度 <code>v</code>（形 (N,3)）から、各粒子の運動エネルギー <code>½ m |v|²</code> を形 (N,) の配列で返す <code>kinetic_energy(m, v)</code> を書こう。</p>
+<p><b>for ループは使わない</b>こと。</p>`,
+starter:`import numpy as np
+
+def kinetic_energy(m, v):
+    pass
+
+m = np.array([1.0, 2.0])
+v = np.array([[1.0, 0, 0], [1, 2, 2]])
+print(kinetic_energy(m, v))   # → [0.5 9. ]
+`,
+hints:["|v|² は各行の成分の二乗和。<code>np.sum(..., axis=?)</code> の軸に注意。","<code>(v**2).sum(axis=1)</code> で形 (N,) になる。あとは m と要素ごとの積。","<code>return 0.5 * m * (v**2).sum(axis=1)</code>"],
+solution:`import numpy as np
+
+def kinetic_energy(m, v):
+    return 0.5 * m * (v**2).sum(axis=1)
+`,
+tests:[
+["小さな例",`r = kinetic_energy(np.array([1.,2.]), np.array([[1.,0,0],[1,2,2]]))
+assert np.shape(r) == (2,), f"形が {np.shape(r)}（(2,) のはず）"
+assert np.allclose(r, [0.5, 9.0]), f"結果: {r}"`],
+["10万粒子でも正しい",`rng = np.random.default_rng(0)
+m = rng.random(100000); v = rng.normal(size=(100000,3))
+r = kinetic_energy(m, v)
+assert np.allclose(r, 0.5*m*np.einsum('ij,ij->i', v, v))`],
+["for ループなし",`assert "for " not in _src, "ベクトル化して for を消そう"`]]},
+{lv:4,id:"cdiff",title:"中心差分で微分",desc:`
+<p>等間隔 h で並んだ値 y[0], y[1], … から、内側の点での微分を中心差分 <code>(y[i+1] − y[i−1]) / (2h)</code> で求める <code>central_diff(y, h)</code> を書こう。返り値は長さ <code>len(y) − 2</code> の配列。for は使わずに。</p>`,
+starter:`import numpy as np
+
+def central_diff(y, h):
+    pass
+
+x = np.linspace(0, 1, 11)
+print(central_diff(x**2, 0.1))   # 2x の内側の値 ≈ [0.2, 0.4, ...]
+`,
+hints:["y[i+1] を並べた配列は <code>y[2:]</code>、y[i−1] を並べた配列は <code>y[:-2]</code>（どちらも長さ n−2）。","スライスでずらした配列どうしを引けば、全点の差が一度に求まる。","<code>return (y[2:] - y[:-2]) / (2 * h)</code>"],
+solution:`import numpy as np
+
+def central_diff(y, h):
+    return (y[2:] - y[:-2]) / (2 * h)
+`,
+tests:[
+["長さ n−2",`r = central_diff(np.zeros(10), 0.1)
+assert len(r) == 8, f"長さ {len(r)}"`],
+["sin の微分 ≈ cos",`x = np.linspace(0, 1, 101); h = x[1]-x[0]
+r = central_diff(np.sin(x), h)
+assert np.allclose(r, np.cos(x[1:-1]), atol=2e-5), f"最大誤差 {np.abs(r-np.cos(x[1:-1])).max():.2e}"`],
+["2次精度（誤差比 ≈ 4）",`def err(n):
+    x = np.linspace(0, 1, n+1); h = 1/n
+    return np.abs(central_diff(np.exp(x), h) - np.exp(x[1:-1])).max()
+r = err(50)/err(100)
+assert 3.8 < r < 4.2, f"誤差比 {r:.2f}"`],
+["for なし",`assert "for " not in _src, "スライスをずらして書こう"`]],
+tools:[
+["y[2:] と y[:-2]","前を2つ削ったもの／後ろを2つ削ったもの。並べると、同じ位置に「2つ先」と「元」の値が来る。"],
+["np.linspace(0, 1, 101)","0〜1 を 100 等分した 101 点。刻みは 0.01。"],
+["np.gradient","NumPy 組み込みの数値微分（端点も片側差分で埋めてくれる）。"]],
+explain:`<p>y[2:] の i 番目は元の y[i+2]、y[:-2] の i 番目は元の y[i]。引き算すると、元の点 i+1 を中心とした差 y[i+2] − y[i] が全点まとめて得られる。</p>
+<p>テイラー展開すると、y(x+h) − y(x−h) = 2h y' + (h³/3) y''' + … となり、偶数次の項が打ち消し合う。だから誤差は O(h²) で、h を半分にすると誤差は約 1/4。片側差分 (y[i+1]−y[i])/h は O(h) なので、同じ点数でもこちらの方がずっと精度が良い。</p>`},
+{lv:4,id:"pathlen",title:"軌跡の長さを累積",desc:`
+<p>平面上の点列 p（形 (N,2)）を順に結んだ折れ線について、各点までの<b>累積の道のり</b>を返す <code>path_length(p)</code> を書こう。返り値は長さ N で、先頭は 0。</p>
+<pre>path_length(np.array([[0, 0], [3, 4], [3, 5]]))  # → [0., 5., 6.]</pre>`,
+starter:`import numpy as np
+
+def path_length(p):
+    pass
+
+print(path_length(np.array([[0., 0], [3, 4], [3, 5]])))
+`,
+hints:["<code>np.diff(p, axis=0)</code> で隣り合う点の差（形 (N−1,2)）が得られる。","各区間の長さは <code>np.linalg.norm(差, axis=1)</code>。それを <code>np.cumsum</code> で累積し、先頭に 0 を付ける。","<pre>seg = np.linalg.norm(np.diff(p, axis=0), axis=1)\nreturn np.concatenate([[0.0], np.cumsum(seg)])</pre>"],
+solution:`import numpy as np
+
+def path_length(p):
+    seg = np.linalg.norm(np.diff(p, axis=0), axis=1)
+    return np.concatenate([[0.0], np.cumsum(seg)])
+`,
+tests:[
+["[0,5,6]",`r = path_length(np.array([[0.,0],[3,4],[3,5]]))
+assert np.allclose(r, [0,5,6]), f"結果: {r}"`],
+["長さ N、先頭 0",`r = path_length(np.random.default_rng(0).normal(size=(30,2)))
+assert len(r) == 30 and r[0] == 0, f"長さ {len(r)}, 先頭 {r[0]}"`],
+["円周 ≈ 2π",`t = np.linspace(0, 2*np.pi, 2001)
+r = path_length(np.stack([np.cos(t), np.sin(t)], axis=1))
+assert abs(r[-1] - 2*np.pi) < 1e-5, f"全長 {r[-1]:.6f}"`]],
+tools:[
+["np.diff(a, axis=0)","隣どうしの差 a[1:] − a[:-1]。形 (N,2) なら (N−1,2)。"],
+["np.linalg.norm(a, axis=1)","各行のベクトルの長さ √(Σ成分²)。axis を省くと全体を1本のベクトルとみなす。"],
+["np.cumsum(a)","累積和。[1,2,3] → [1,3,6]。数値積分の結果を「途中経過も含めて」欲しいときに使う。"],
+["np.concatenate([a, b])","配列をつなげる。リストで渡す。"]],
+explain:`<p>diff で各区間の変位ベクトル (3,4), (0,1) を作り、norm で長さ 5, 1 にする。cumsum で累積すると [5, 6]。始点までの道のりは 0 なので、先頭に 0 を付けて [0, 5, 6]。</p>
+<p>円を 2000 本の線分で近似すると、全長は 2π に非常に近くなる（誤差は分割数の2乗に反比例する）。軌道計算の結果から「粒子が実際に動いた距離」を出すのと同じ計算。</p>`},
+{lv:4,id:"dist",title:"全粒子間の距離行列",desc:`
+<p>ブロードキャストの本番。位置 <code>x</code>（形 (N,3)）から、<code>D[i,j] = |x_i − x_j|</code> となる形 (N,N) の行列を返す <code>pairwise_distance(x)</code> を書こう。</p>
+<p>N 体計算の重力を書くときの基本形。ここも <b>for なし</b>で。</p>`,
+starter:`import numpy as np
+
+def pairwise_distance(x):
+    pass
+
+x = np.array([[0., 0, 0], [3, 4, 0], [0, 0, 1]])
+print(pairwise_distance(x))
+`,
+hints:["<code>x[:, None, :]</code> は形 (N,1,3)、<code>x[None, :, :]</code> は (1,N,3)。引き算すると？","差 <code>d = x[:, None, :] - x[None, :, :]</code> は形 (N,N,3)。最後の軸で二乗和して sqrt。","<code>return np.sqrt(((x[:, None, :] - x[None, :, :])**2).sum(axis=-1))</code>"],
+solution:`import numpy as np
+
+def pairwise_distance(x):
+    d = x[:, None, :] - x[None, :, :]
+    return np.sqrt((d**2).sum(axis=-1))
+`,
+tests:[
+["3点の例",`D = pairwise_distance(np.array([[0.,0,0],[3,4,0],[0,0,1]]))
+assert np.shape(D) == (3,3), f"形が {np.shape(D)}"
+assert np.isclose(D[0,1], 5) and np.isclose(D[0,2], 1), f"D =\\n{D}"`],
+["対称で対角が 0",`D = pairwise_distance(np.random.default_rng(1).normal(size=(20,3)))
+assert np.allclose(D, D.T), "対称になっていない"
+assert np.allclose(np.diag(D), 0), "対角が 0 でない"`],
+["ランダム点で総当たりと一致",`x = np.random.default_rng(2).normal(size=(15,3))
+ref = np.array([[np.linalg.norm(a-b) for b in x] for a in x])
+assert np.allclose(pairwise_distance(x), ref)`],
+["for ループなし",`assert "for " not in _src, "ブロードキャストで for を消そう"`]]},
+// ---------- Lv5 ----------
+{lv:5,id:"newton",title:"ニュートン法",desc:`
+<p><code>newton(f, df, x0, tol=1e-12, maxiter=50)</code> を実装しよう。</p>
+<p>更新は <code>x ← x − f(x)/f'(x)</code>。更新量の絶対値が <code>tol</code> 未満になったら x を返す。<code>maxiter</code> 回で収束しなければ <b><code>RuntimeError</code> を投げる</b>。</p>
+<p>化学反応ネットワークの陰解法でも中心になる部品。</p>`,
+starter:`import math
+
+def newton(f, df, x0, tol=1e-12, maxiter=50):
+    x = x0
+    # ここに書く
+
+print(newton(lambda x: x*x - 2, lambda x: 2*x, 1.0))
+`,
+hints:["<code>for _ in range(maxiter):</code> の中で dx = f(x)/df(x) を計算して x を更新。","<code>abs(dx) &lt; tol</code> なら return x。ループを抜けてしまったら <code>raise RuntimeError(\"収束せず\")</code>。","<pre>for _ in range(maxiter):\n    dx = f(x) / df(x)\n    x -= dx\n    if abs(dx) < tol:\n        return x\nraise RuntimeError(\"not converged\")</pre>"],
+solution:`import math
+
+def newton(f, df, x0, tol=1e-12, maxiter=50):
+    x = x0
+    for _ in range(maxiter):
+        dx = f(x) / df(x)
+        x -= dx
+        if abs(dx) < tol:
+            return x
+    raise RuntimeError("not converged")
+`,
+tests:[
+["√2 が求まる",`r = newton(lambda x: x*x-2, lambda x: 2*x, 1.0)
+assert abs(r - 2**0.5) < 1e-10, f"結果: {r}"`],
+["cos x = x の解",`r = newton(lambda x: math.cos(x)-x, lambda x: -math.sin(x)-1, 1.0)
+assert abs(r - 0.7390851332151607) < 1e-10, f"結果: {r}"`],
+["解がないとき RuntimeError",`try:
+    newton(lambda x: x*x+1, lambda x: 2*x, 0.5, maxiter=30)
+except RuntimeError:
+    pass
+else:
+    raise AssertionError("x²+1=0 のように収束しないときは RuntimeError を投げよう")`]]},
+{lv:5,id:"trap",title:"台形則で積分",desc:`
+<p><code>trapezoid(f, a, b, n)</code> は区間 [a,b] を n 等分した台形則で ∫f dx を返す。</p>
+<p>誤差は O(h²)。n を 2 倍にすると誤差がほぼ 1/4 になることもテストで確かめる。</p>
+<p>f には <code>np.sin</code> などが渡される。<code>np.trapz</code> 系は使わずに。</p>`,
+starter:`import numpy as np
+
+def trapezoid(f, a, b, n):
+    pass
+
+print(trapezoid(np.sin, 0, np.pi, 1000))   # ≈ 2
+`,
+hints:["刻み h = (b−a)/n、点は <code>np.linspace(a, b, n+1)</code>。","台形則 = h × (端点は ½ の重み、内側は 1 の重み) の和。","<code>y = f(x); return h * (y.sum() - 0.5*(y[0] + y[-1]))</code>"],
+solution:`import numpy as np
+
+def trapezoid(f, a, b, n):
+    x = np.linspace(a, b, n + 1)
+    y = f(x)
+    h = (b - a) / n
+    return h * (y.sum() - 0.5 * (y[0] + y[-1]))
+`,
+tests:[
+["∫₀^π sin x dx ≈ 2",`r = trapezoid(np.sin, 0, np.pi, 1000)
+assert abs(r - 2) < 1e-5, f"結果: {r}"`],
+["一次関数は n=1 で厳密",`r = trapezoid(lambda x: 3*x + 1, 0, 2, 1)
+assert abs(r - 8) < 1e-12, f"結果: {r}"`],
+["2次精度（誤差比 ≈ 4）",`e1 = abs(trapezoid(np.exp, 0, 1, 50) - (np.e-1))
+e2 = abs(trapezoid(np.exp, 0, 1, 100) - (np.e-1))
+assert 3.9 < e1/e2 < 4.1, f"誤差比 {e1/e2:.3f}"`]]},
+{lv:5,id:"euler",title:"オイラー法",desc:`
+<p>常微分方程式 dy/dt = f(t, y) をオイラー法で解く <code>euler(f, y0, t0, t1, n)</code> を書こう。</p>
+<p>n ステップ進め、<code>(t, y)</code> を返す。どちらも長さ n+1 の配列（初期値を含む）。</p>
+<pre>t, y = euler(lambda t, y: -y, 1.0, 0.0, 1.0, 10)
+y[-1]   # → 0.9**10 ≈ 0.3487</pre>`,
+starter:`import numpy as np
+
+def euler(f, y0, t0, t1, n):
+    pass
+
+t, y = euler(lambda t, y: -y, 1.0, 0.0, 1.0, 10)
+print(y[-1], 0.9**10)
+`,
+hints:["h = (t1−t0)/n、t = np.linspace(t0, t1, n+1)、y = np.empty(n+1) を用意。","<code>y[0] = y0</code> から <code>y[i+1] = y[i] + h*f(t[i], y[i])</code>。","<pre>h = (t1-t0)/n\nt = np.linspace(t0, t1, n+1)\ny = np.empty(n+1); y[0] = y0\nfor i in range(n):\n    y[i+1] = y[i] + h*f(t[i], y[i])\nreturn t, y</pre>"],
+solution:`import numpy as np
+
+def euler(f, y0, t0, t1, n):
+    h = (t1 - t0) / n
+    t = np.linspace(t0, t1, n + 1)
+    y = np.empty(n + 1)
+    y[0] = y0
+    for i in range(n):
+        y[i+1] = y[i] + h * f(t[i], y[i])
+    return t, y
+`,
+tests:[
+["長さ n+1",`t, y = euler(lambda t, y: -y, 1.0, 0.0, 1.0, 10)
+assert len(t) == 11 and len(y) == 11, f"len(t)={len(t)}, len(y)={len(y)}"`],
+["y(1) = 0.9¹⁰",`t, y = euler(lambda t, y: -y, 1.0, 0.0, 1.0, 10)
+assert abs(y[-1] - 0.9**10) < 1e-12, f"y[-1] = {y[-1]}"`],
+["t に依存する右辺",`t, y = euler(lambda t, y: t, 0.0, 0.0, 1.0, 4)
+assert abs(y[-1] - 0.375) < 1e-12, f"y[-1] = {y[-1]}（t[i] を使っているか確認）"`],
+["1次精度（誤差比 ≈ 2）",`e1 = abs(euler(lambda t,y:-y,1.,0.,1.,200)[1][-1]-np.exp(-1))
+e2 = abs(euler(lambda t,y:-y,1.,0.,1.,400)[1][-1]-np.exp(-1))
+assert 1.9 < e1/e2 < 2.1, f"誤差比 {e1/e2:.3f}"`]]},
+{lv:5,id:"rk4",title:"4次ルンゲ＝クッタ",desc:`
+<p>1ステップだけ進める <code>rk4_step(f, t, y, h)</code> を書こう。返り値は y(t+h) の近似。</p>
+<p>y はスカラーでも NumPy 配列でも動くように（演算子だけで書けば自然にそうなる）。</p>`,
+starter:`def rk4_step(f, t, y, h):
+    pass
+
+# dy/dt = y, y(0)=1 を1ステップ
+print(rk4_step(lambda t, y: y, 0.0, 1.0, 0.1))   # ≈ e^0.1
+`,
+hints:["k1 = f(t, y)、k2 = f(t+h/2, y+h/2·k1)、k3 = f(t+h/2, y+h/2·k2)、k4 = f(t+h, y+h·k3)。","重みは 1:2:2:1 で、全体を 6 で割る。","<code>return y + h*(k1 + 2*k2 + 2*k3 + k4)/6</code>"],
+solution:`def rk4_step(f, t, y, h):
+    k1 = f(t, y)
+    k2 = f(t + h/2, y + h/2 * k1)
+    k3 = f(t + h/2, y + h/2 * k2)
+    k4 = f(t + h, y + h * k3)
+    return y + h * (k1 + 2*k2 + 2*k3 + k4) / 6
+`,
+tests:[
+["y'=y の1ステップ",`h = 0.1
+r = rk4_step(lambda t, y: y, 0.0, 1.0, h)
+ref = 1 + h + h**2/2 + h**3/6 + h**4/24
+assert abs(r - ref) < 1e-14, f"結果: {r}, 期待: {ref}"`],
+["y'=t は厳密",`r = rk4_step(lambda t, y: t, 0.0, 0.0, 1.0)
+assert abs(r - 0.5) < 1e-14, f"結果: {r}"`],
+["配列でも動く（調和振動子）",`f = lambda t, s: np.array([s[1], -s[0]])
+r = rk4_step(f, 0.0, np.array([1.0, 0.0]), 0.01)
+assert np.allclose(r, [np.cos(0.01), -np.sin(0.01)], atol=1e-11), f"結果: {r}"`],
+["4次精度（誤差比 ≈ 16）",`def solve(n):
+    y, h = 1.0, 1.0/n
+    for i in range(n):
+        y = rk4_step(lambda t, y: -y, i*h, y, h)
+    return abs(y - np.exp(-1))
+r = solve(10)/solve(20)
+assert 14 < r < 18, f"誤差比 {r:.2f}"`]]},
+{lv:5,id:"bisect",title:"二分法",desc:`
+<p>ニュートン法より遅いが、必ず収束する解法。f(a) と f(b) の符号が異なるとき、区間 [a,b] を半分ずつ狭めて f(x)=0 の解を探す <code>bisection(f, a, b, tol=1e-12)</code> を書こう。</p>
+<ul><li>区間の幅が tol 未満になったら中点を返す</li><li>f(a) と f(b) が同符号なら <code>ValueError</code> を投げる</li></ul>`,
+starter:`def bisection(f, a, b, tol=1e-12):
+    # ここに書く
+    pass
+
+print(bisection(lambda x: x*x - 2, 0, 2))
+`,
+hints:["最初に <code>if f(a) * f(b) &gt; 0: raise ValueError(...)</code>。","中点 m = (a+b)/2 で f(a) と f(m) の符号が違えば解は [a,m] にあるので b=m、そうでなければ a=m。<code>while b - a &gt; tol:</code> で繰り返す。","<pre>if f(a) * f(b) > 0:\n    raise ValueError(\"同符号\")\nwhile b - a > tol:\n    m = (a + b) / 2\n    if f(a) * f(m) <= 0:\n        b = m\n    else:\n        a = m\nreturn (a + b) / 2</pre>"],
+solution:`def bisection(f, a, b, tol=1e-12):
+    if f(a) * f(b) > 0:
+        raise ValueError("f(a) と f(b) が同符号")
+    while b - a > tol:
+        m = (a + b) / 2
+        if f(a) * f(m) <= 0:
+            b = m
+        else:
+            a = m
+    return (a + b) / 2
+`,
+tests:[
+["√2",`r = bisection(lambda x: x*x-2, 0, 2)
+assert abs(r - 2**0.5) < 1e-10, f"結果: {r}"`],
+["x³ − x − 2 = 0",`r = bisection(lambda x: x**3-x-2, 1, 2)
+assert abs(r - 1.5213797068045676) < 1e-10, f"結果: {r}"`],
+["同符号なら ValueError",`try:
+    bisection(lambda x: x*x+1, -1, 1)
+except ValueError:
+    pass
+else:
+    raise AssertionError("f(a), f(b) が同符号のときは ValueError を投げよう")`]],
+tools:[
+["中間値の定理","連続関数で f(a) と f(b) の符号が違えば、間に必ず f=0 の点がある。二分法が必ず収束する根拠。"],
+["f(a) * f(m) <= 0","積が 0 以下 ⇔ 符号が違う（またはどちらかが 0）。符号の比較を1つの式で書く常套手段。"],
+["while b - a > tol:","区間の幅が十分小さくなるまで繰り返す。"]],
+explain:`<p>毎回、区間の中点で符号を調べ、符号が変わる側の半分を残す。中間値の定理から、残した区間には常に解が入っている。1回で幅が半分になるので、幅 2 から 1e-12 まで約 41 回で終わる。</p>
+<p>ニュートン法（2次収束）に比べて遅い（1次収束で、1回に1ビットずつ）が、導関数が要らず、決して発散しない。実用の求根ルーチン（Brent 法など）は、二分法の確実さと高次法の速さを組み合わせている。</p>`},
+{lv:5,id:"simpson",title:"シンプソン則",desc:`
+<p>2次多項式で近似して積分するシンプソン則 <code>simpson(f, a, b, n)</code> を書こう。n は偶数（奇数なら <code>ValueError</code>）。</p>
+<pre>∫ ≈ h/3 · (y₀ + 4y₁ + 2y₂ + 4y₃ + … + 4y_{n−1} + y_n)</pre>
+<p>台形則（Lv5）と精度を比べてみよう。</p>`,
+starter:`import numpy as np
+
+def simpson(f, a, b, n):
+    pass
+
+print(simpson(np.sin, 0, np.pi, 10))   # ≈ 2
+`,
+hints:["点は <code>np.linspace(a, b, n+1)</code>、h = (b−a)/n。","奇数番目の点は <code>y[1:-1:2]</code>、両端を除く偶数番目は <code>y[2:-1:2]</code> で取り出せる。","<pre>if n % 2:\n    raise ValueError(\"n は偶数\")\nx = np.linspace(a, b, n + 1)\ny = f(x)\nh = (b - a) / n\nreturn h / 3 * (y[0] + y[-1] + 4*y[1:-1:2].sum() + 2*y[2:-1:2].sum())</pre>"],
+solution:`import numpy as np
+
+def simpson(f, a, b, n):
+    if n % 2:
+        raise ValueError("n は偶数にしてください")
+    x = np.linspace(a, b, n + 1)
+    y = f(x)
+    h = (b - a) / n
+    return h / 3 * (y[0] + y[-1] + 4 * y[1:-1:2].sum() + 2 * y[2:-1:2].sum())
+`,
+tests:[
+["∫₀^π sin = 2（n=100）",`r = simpson(np.sin, 0, np.pi, 100)
+assert abs(r - 2) < 1e-7, f"結果: {r}"`],
+["3次式は厳密（n=2）",`r = simpson(lambda x: x**3, 0, 2, 2)
+assert abs(r - 4) < 1e-12, f"結果: {r}"`],
+["4次精度（誤差比 ≈ 16）",`e1 = abs(simpson(np.exp, 0, 1, 10) - (np.e-1)); e2 = abs(simpson(np.exp, 0, 1, 20) - (np.e-1))
+assert 15 < e1/e2 < 17, f"誤差比 {e1/e2:.2f}（重み 1,4,2,4,…,4,1 を確認）"`],
+["奇数 n は ValueError",`try:
+    simpson(np.sin, 0, 1, 3)
+except ValueError:
+    pass
+else:
+    raise AssertionError("n が奇数なら ValueError を投げよう")`]],
+tools:[
+["y[1:-1:2]","添字 1 から最後の1つ手前まで、2つおき＝奇数番目の内側の点。"],
+["y[2:-1:2]","添字 2 から2つおき＝両端を除いた偶数番目の点。"],
+["if n % 2:","n % 2 は奇数なら 1（True 扱い）、偶数なら 0（False 扱い）。"]],
+explain:`<p>隣り合う2区間（3点）ごとに放物線を当てはめて積分すると h/3·(y₀ + 4y₁ + y₂) になる。これを全体で足し合わせると、区間の境目の点は2回数えられて重み 2、各区間の真ん中の点は重み 4 になる。</p>
+<p>放物線で近似しているのに、対称性のおかげで3次式まで厳密になる。誤差は O(h⁴) なので、n を2倍にすると誤差は 1/16。台形則と同じ点数で、桁違いに精度が良い。</p>`},
+{lv:5,id:"interp",title:"線形補間",desc:`
+<p>表になったデータ（例：冷却率の表）から間の値を求める線形補間。昇順の xs と対応する ys、スカラー x（xs[0] ≤ x ≤ xs[-1]）から補間値を返す <code>linear_interp(xs, ys, x)</code> を書こう。<code>np.interp</code> は使わずに。</p>`,
+starter:`import numpy as np
+
+def linear_interp(xs, ys, x):
+    pass
+
+print(linear_interp([0, 1, 3], [0, 10, 30], 2.0))   # → 20
+`,
+hints:["まず x が入る区間 [xs[i], xs[i+1]] を探す。<code>np.searchsorted(xs, x)</code> を使うか、for で探す。","区間が見つかったら、t = (x − x₀)/(x₁ − x₀) として y₀ + t(y₁ − y₀)。x が右端ちょうどのときの添字に注意。","<pre>i = int(np.searchsorted(xs, x)) - 1\ni = min(max(i, 0), len(xs) - 2)\nx0, x1, y0, y1 = xs[i], xs[i+1], ys[i], ys[i+1]\nreturn y0 + (x - x0) / (x1 - x0) * (y1 - y0)</pre>"],
+solution:`import numpy as np
+
+def linear_interp(xs, ys, x):
+    i = int(np.searchsorted(xs, x)) - 1
+    i = min(max(i, 0), len(xs) - 2)
+    x0, x1, y0, y1 = xs[i], xs[i+1], ys[i], ys[i+1]
+    return y0 + (x - x0) / (x1 - x0) * (y1 - y0)
+`,
+tests:[
+["区間の途中",`r = linear_interp([0,1,3], [0,10,30], 2.0)
+assert abs(r - 20) < 1e-12, f"結果: {r}"`],
+["端点と節点",`xs = [0,1,3]; ys = [5,-1,7]
+for x in [0, 1, 3]:
+    r = linear_interp(xs, ys, x)
+    assert abs(r - np.interp(x, xs, ys)) < 1e-12, f"x={x} で {r}（期待 {np.interp(x, xs, ys)}）"`],
+["ランダムな点で np.interp と一致",`rng = np.random.default_rng(5)
+xs = np.sort(rng.random(20))*10; ys = rng.normal(size=20)
+for x in rng.uniform(xs[0], xs[-1], 50):
+    assert abs(linear_interp(xs, ys, x) - np.interp(x, xs, ys)) < 1e-10, f"x={x:.3f} でずれた"`],
+["np.interp なし",`assert "np.interp" not in _src and "numpy.interp" not in _src, "自分で書こう"`]],
+tools:[
+["np.searchsorted(xs, x)","昇順の xs に x を挿入するとしたら何番目か（x 以上の最初の位置）を二分探索で返す。区間探しが O(log N) で済む。"],
+["min(max(i, 0), 上限)","i を 0〜上限の範囲に収める（クランプ）。端点で添字がはみ出さないようにする。"],
+["x0, x1 = a, b","複数の変数にまとめて代入。"]],
+explain:`<p>searchsorted は x 以上の最初の xs の位置を返すので、その1つ前 i が「x の左側の点」になる。x が左端ちょうどだと i = −1 になり、右端の外側を指すこともあるので、0〜len−2 に収める。</p>
+<p>区間内の位置を割合 t（0〜1）で表し、y を同じ割合で内分すれば補間値になる。冷却率などの表を使うときは、値が何桁も変わるので log(T) と log(Λ) の空間で補間するのが普通。</p>`},
+{lv:5,id:"mcpi",title:"モンテカルロ法で π",desc:`
+<p>乱数を使う数値計算。正方形 [0,1]² に n 個の点を一様にばらまき、四分円 x²+y² ≤ 1 に入った割合 × 4 で π を推定する <code>monte_carlo_pi(n, seed=0)</code> を書こう。</p>
+<p>同じ seed なら同じ結果になるよう、<code>np.random.default_rng(seed)</code> を使うこと。</p>`,
+starter:`import numpy as np
+
+def monte_carlo_pi(n, seed=0):
+    rng = np.random.default_rng(seed)
+    # ここに書く
+
+print(monte_carlo_pi(100000))
+`,
+hints:["<code>rng.random((n, 2))</code> で [0,1) の乱数を n 行 2 列。","各点が円内かは <code>(p**2).sum(axis=1) &lt;= 1</code>。ブール配列の <code>.mean()</code> は True の割合になる。","<pre>p = rng.random((n, 2))\ninside = (p**2).sum(axis=1) <= 1\nreturn 4 * inside.mean()</pre>"],
+solution:`import numpy as np
+
+def monte_carlo_pi(n, seed=0):
+    rng = np.random.default_rng(seed)
+    p = rng.random((n, 2))
+    inside = (p**2).sum(axis=1) <= 1
+    return 4 * inside.mean()
+`,
+tests:[
+["n=10⁵ で π に近い",`r = monte_carlo_pi(100000)
+assert abs(r - np.pi) < 0.02, f"結果: {r}"`],
+["同じ seed なら同じ結果",`assert monte_carlo_pi(1000, seed=3) == monte_carlo_pi(1000, seed=3), "rng を seed から作っているか確認"`],
+["seed が違えば普通は違う結果",`assert monte_carlo_pi(1000, seed=1) != monte_carlo_pi(1000, seed=2)`]],
+tools:[
+["np.random.default_rng(seed)","乱数生成器を作る。seed を固定すると毎回同じ乱数列になり、結果を再現できる。"],
+["rng.random(size)","[0, 1) の一様乱数。<code>rng.normal(size=…)</code>（正規分布）、<code>rng.integers(low, high, size)</code> なども。"],
+["ブール配列.mean()","True=1, False=0 として平均するので、True の割合になる。"]],
+explain:`<p>四分円の面積は π/4、正方形は 1。一様な点が円内に入る確率は面積比 π/4 なので、割合を 4 倍すると π の推定値になる。</p>
+<p>誤差は統計的に 1/√n に比例して小さくなる（n を100倍してやっと1桁）。台形則などの格子法に比べて遅いが、次元が高くても収束の速さが変わらないので、高次元の積分や輻射輸送のように確率的な過程そのものを扱う計算で使われる。</p>`},
+// ---------- Lv6 ----------
+{lv:6,id:"lu",title:"LU分解",desc:`
+<p>正方行列 A を <code>A = L U</code>（L は対角が 1 の下三角、U は上三角）に分解する <code>lu(A)</code> を書こう。ピボット選択なし（Doolittle 法）でよい。</p>
+<p><b>np.linalg や scipy は使わない</b>。A も書き換えないこと。</p>`,
+starter:`import numpy as np
+
+def lu(A):
+    n = A.shape[0]
+    L = np.eye(n)
+    U = A.astype(float).copy()
+    # ここに書く
+    return L, U
+
+A = np.array([[4., 3, 2], [2, 1, 3], [3, 2, 1]])
+L, U = lu(A)
+print(L); print(U); print(L @ U)
+`,
+hints:["ガウスの消去法そのもの。k 列目について、k より下の行 i から U[k] の何倍かを引いて 0 にする。","その倍率 <code>U[i,k]/U[k,k]</code> がそのまま <code>L[i,k]</code> になる。","<pre>for k in range(n-1):\n    for i in range(k+1, n):\n        L[i,k] = U[i,k] / U[k,k]\n        U[i,k:] -= L[i,k] * U[k,k:]</pre>"],
+solution:`import numpy as np
+
+def lu(A):
+    n = A.shape[0]
+    L = np.eye(n)
+    U = A.astype(float).copy()
+    for k in range(n - 1):
+        for i in range(k + 1, n):
+            L[i, k] = U[i, k] / U[k, k]
+            U[i, k:] -= L[i, k] * U[k, k:]
+    return L, U
+`,
+tests:[
+["L @ U == A",`A = np.array([[4.,3,2],[2,1,3],[3,2,1]])
+L, U = lu(A)
+assert np.allclose(L @ U, A), f"L@U =\\n{L@U}"`],
+["L は単位下三角、U は上三角",`L, U = lu(np.array([[4.,3,2],[2,1,3],[3,2,1]]))
+assert np.allclose(np.tril(L), L) and np.allclose(np.diag(L), 1), "L が単位下三角でない"
+assert np.allclose(np.triu(U), U), "U が上三角でない"`],
+["6×6 のランダム行列",`rng = np.random.default_rng(3)
+A = rng.normal(size=(6,6)) + 6*np.eye(6)
+A0 = A.copy()
+L, U = lu(A)
+assert np.allclose(L @ U, A0)
+assert np.array_equal(A, A0), "入力 A が書き換わっている"`],
+["linalg / scipy なし",`assert "linalg" not in _src and "scipy" not in _src, "自力で分解してみよう"`]]},
+{lv:6,id:"lusolve",title:"前進・後退代入",desc:`
+<p>LU 分解が手に入ったら Ax = b は 2 段で解ける。<code>lu_solve(L, U, b)</code> を書こう。</p>
+<p>① 前進代入で <code>L z = b</code> を解く → ② 後退代入で <code>U x = z</code> を解く。</p>
+<p>ニュートン法のヤコビアン系を解く部分がまさにこれ。</p>`,
+starter:`import numpy as np
+
+def lu_solve(L, U, b):
+    n = len(b)
+    z = np.zeros(n)
+    x = np.zeros(n)
+    # 前進代入
+    # 後退代入
+    return x
+`,
+hints:["前進: <code>z[i] = b[i] − Σ_{j&lt;i} L[i,j] z[j]</code>（L の対角は 1）。","後退は i を n−1 から 0 へ逆順に: <code>x[i] = (z[i] − Σ_{j&gt;i} U[i,j] x[j]) / U[i,i]</code>。","<pre>for i in range(n):\n    z[i] = b[i] - L[i,:i] @ z[:i]\nfor i in range(n-1, -1, -1):\n    x[i] = (z[i] - U[i,i+1:] @ x[i+1:]) / U[i,i]</pre>"],
+solution:`import numpy as np
+
+def lu_solve(L, U, b):
+    n = len(b)
+    z = np.zeros(n)
+    x = np.zeros(n)
+    for i in range(n):
+        z[i] = b[i] - L[i, :i] @ z[:i]
+    for i in range(n - 1, -1, -1):
+        x[i] = (z[i] - U[i, i+1:] @ x[i+1:]) / U[i, i]
+    return x
+`,
+tests:[
+["2×2 の例",`L = np.array([[1.,0],[0.5,1]]); U = np.array([[2.,1],[0,3]])
+x = lu_solve(L, U, np.array([3., 4.5]))
+assert np.allclose((L@U) @ x, [3., 4.5]), f"x = {x}"`],
+["ランダムな 8 元連立",`rng = np.random.default_rng(4)
+L = np.tril(rng.normal(size=(8,8)), -1) + np.eye(8)
+U = np.triu(rng.normal(size=(8,8)), 1) + np.diag(rng.uniform(2,4,8))
+b = rng.normal(size=8)
+x = lu_solve(L, U, b)
+assert np.allclose(L @ U @ x, b), "Ax ≠ b"`],
+["linalg なし",`assert "linalg" not in _src, "np.linalg.solve は使わずに"`]]},
+{lv:6,id:"power",title:"べき乗法で最大固有値",desc:`
+<p>行列 A を何度も掛けると、絶対値最大の固有値の固有ベクトルの向きに揃っていく。それを使って最大固有値 λ と正規化した固有ベクトル v を返す <code>power_method(A, iters=500)</code> を書こう。返り値は <code>(lam, v)</code>。</p>`,
+starter:`import numpy as np
+
+def power_method(A, iters=500):
+    v = np.ones(A.shape[0])
+    # ここに書く
+
+A = np.array([[2., 1], [1, 3]])
+print(power_method(A))   # λ ≈ 3.618
+`,
+hints:["ループの中で <code>v = A @ v</code> を計算し、毎回 <code>v /= np.linalg.norm(v)</code> で長さを 1 に戻す（放っておくと桁があふれる）。","最後に λ はレイリー商 <code>v @ A @ v</code>（v が単位ベクトルのとき）で求める。","<pre>for _ in range(iters):\n    v = A @ v\n    v = v / np.linalg.norm(v)\nlam = v @ A @ v\nreturn lam, v</pre>"],
+solution:`import numpy as np
+
+def power_method(A, iters=500):
+    v = np.ones(A.shape[0])
+    for _ in range(iters):
+        v = A @ v
+        v = v / np.linalg.norm(v)
+    lam = v @ A @ v
+    return lam, v
+`,
+tests:[
+["2×2 の例",`lam, v = power_method(np.array([[2.,1],[1,3]]))
+assert abs(lam - (5+5**0.5)/2) < 1e-10, f"λ = {lam}"`],
+["Av = λv、|v| = 1",`A = np.array([[2.,1],[1,3]]); lam, v = power_method(A)
+assert abs(np.linalg.norm(v) - 1) < 1e-10, "v を正規化しよう"
+assert np.allclose(A @ v, lam * v, atol=1e-8), "Av と λv が一致しない"`],
+["5×5 対称行列",`rng = np.random.default_rng(6); B = rng.random((5,5)); A = B + B.T
+lam, v = power_method(A, 1000)
+assert abs(lam - np.linalg.eigvalsh(A).max()) < 1e-8, f"λ = {lam}, 正解 {np.linalg.eigvalsh(A).max()}"`]],
+tools:[
+["A @ v","行列とベクトルの積。"],
+["np.linalg.norm(v)","ベクトルの長さ。v / norm で単位ベクトルになる。"],
+["v @ A @ v","レイリー商 vᵀAv。v が固有ベクトルなら固有値そのもの。"],
+["np.linalg.eigvalsh","対称行列の固有値を全部求める（テストで答え合わせに使用）。"]],
+explain:`<p>初期ベクトルを固有ベクトルで展開すると v = Σ cᵢ eᵢ。A を k 回掛けると Σ cᵢ λᵢᵏ eᵢ となり、|λ| 最大の成分が他より速く大きくなるので、向きがその固有ベクトルに揃っていく。正規化は桁あふれを防ぐためだけで、向きは変えない。</p>
+<p>収束の速さは |λ₂/λ₁|ᵏ で決まり、2番目の固有値が近いと遅い。大規模疎行列の固有値計算（Lanczos 法など）や、Google の PageRank の基本になっている考え方。</p>`},
+{lv:6,id:"jacobi",title:"ヤコビ法で連立方程式",desc:`
+<p>反復で Ax = b を解く。A を対角部分 D とそれ以外 R に分けると、x ← D⁻¹(b − R x) を繰り返せば（A が対角優位なら）解に収束する。</p>
+<p><code>jacobi(A, b, tol=1e-10, maxiter=10000)</code> を書き、更新量の最大値が tol 未満になったら x を返そう。np.linalg は使わずに。</p>`,
+starter:`import numpy as np
+
+def jacobi(A, b, tol=1e-10, maxiter=10000):
+    x = np.zeros_like(b, dtype=float)
+    # ここに書く
+    return x
+
+A = np.array([[4., 1, 0], [1, 4, 1], [0, 1, 4]])
+print(jacobi(A, np.array([5., 6, 5])))   # → [1, 1, 1]
+`,
+hints:["対角成分の配列は <code>d = np.diag(A)</code>、それ以外の行列は <code>R = A - np.diag(d)</code>。","1回の更新は <code>x_new = (b - R @ x) / d</code>（配列どうしの割り算は要素ごと）。","<pre>d = np.diag(A)\nR = A - np.diag(d)\nfor _ in range(maxiter):\n    x_new = (b - R @ x) / d\n    if np.abs(x_new - x).max() < tol:\n        return x_new\n    x = x_new\nreturn x</pre>"],
+solution:`import numpy as np
+
+def jacobi(A, b, tol=1e-10, maxiter=10000):
+    x = np.zeros_like(b, dtype=float)
+    d = np.diag(A)
+    R = A - np.diag(d)
+    for _ in range(maxiter):
+        x_new = (b - R @ x) / d
+        if np.abs(x_new - x).max() < tol:
+            return x_new
+        x = x_new
+    return x
+`,
+tests:[
+["3×3 の例",`r = jacobi(np.array([[4.,1,0],[1,4,1],[0,1,4]]), np.array([5.,6,5]))
+assert np.allclose(r, [1,1,1], atol=1e-8), f"結果: {r}"`],
+["対角優位な 10×10",`rng = np.random.default_rng(7); A = rng.normal(size=(10,10)); A += np.diag(np.abs(A).sum(axis=1) + 1)
+b = rng.normal(size=10); x = jacobi(A, b)
+assert np.allclose(A @ x, b, atol=1e-7), "Ax ≠ b"`],
+["linalg なし",`assert "linalg" not in _src, "反復で解こう"`]],
+tools:[
+["np.diag","行列を渡すと対角成分の配列を、配列を渡すとそれを対角に並べた行列を返す（2通りの使い方）。"],
+["np.zeros_like(b, dtype=float)","b と同じ形のゼロ配列。"],
+["np.abs(…).max()","差の最大値（∞ノルム）。収束判定によく使う。"]],
+explain:`<p>i 行目の式 Σⱼ Aᵢⱼxⱼ = bᵢ を xᵢ について解くと、xᵢ = (bᵢ − Σ_{j≠i} Aᵢⱼxⱼ)/Aᵢᵢ。右辺に前回の x を入れて全成分を同時に更新するのがヤコビ法。</p>
+<p>対角成分が他の成分の和より大きい（対角優位）と、反復行列 D⁻¹R のノルムが 1 未満になり、誤差が毎回一定の割合で縮んで収束する。1回の計算は O(n²)（疎行列ならもっと少ない）で済むので、ポアソン方程式を格子で解くような巨大で疎な問題では、LU 分解より反復法の方が有利になる。</p>`},
+// ---------- Lv7 ----------
+{lv:7,id:"beuler",title:"後退オイラー（硬い方程式）",desc:`
+<p>硬い方程式では陽解法が爆発する。後退オイラー法は</p>
+<pre>y_new = y + h · f(t+h, y_new)</pre>
+<p>を y_new について解く。<code>backward_euler_step(f, dfdy, t, y, h)</code> を、<b>ニュートン法</b>で上式を解いて y_new を返すように書こう（スカラーでよい）。初期推定は y、収束判定は |Δ| &lt; 1e-12 程度。</p>
+<p>化学反応ネットワークを後退オイラーで積分する計算の 1 変数版。</p>`,
+starter:`def backward_euler_step(f, dfdy, t, y, h, tol=1e-12, maxiter=50):
+    z = y   # y_new の推定値
+    # g(z) = z - y - h*f(t+h, z) = 0 をニュートン法で解く
+    return z
+
+k = 1000.0
+print(backward_euler_step(lambda t, y: -k*y, lambda t, y: -k, 0.0, 1.0, 0.1))  # → 1/101
+`,
+hints:["解くべき方程式は <code>g(z) = z − y − h f(t+h, z) = 0</code>。","g'(z) = 1 − h · ∂f/∂y(t+h, z)。これでニュートンの更新 <code>z −= g/g'</code>。","<pre>for _ in range(maxiter):\n    g  = z - y - h*f(t+h, z)\n    dg = 1 - h*dfdy(t+h, z)\n    dz = g/dg\n    z -= dz\n    if abs(dz) < tol:\n        break\nreturn z</pre>"],
+solution:`def backward_euler_step(f, dfdy, t, y, h, tol=1e-12, maxiter=50):
+    z = y
+    for _ in range(maxiter):
+        g = z - y - h * f(t + h, z)
+        dg = 1 - h * dfdy(t + h, z)
+        dz = g / dg
+        z -= dz
+        if abs(dz) < tol:
+            break
+    return z
+`,
+tests:[
+["線形: y/(1+hk)",`k = 1000.0
+r = backward_euler_step(lambda t,y: -k*y, lambda t,y: -k, 0.0, 1.0, 0.1)
+assert abs(r - 1/101) < 1e-12, f"結果: {r}"`],
+["非線形: y' = −y³ の残差が 0",`z = backward_euler_step(lambda t,y: -y**3, lambda t,y: -3*y**2, 0.0, 1.0, 0.5)
+assert abs(z - 1 + 0.5*z**3) < 1e-10, f"z = {z}, 残差 {z - 1 + 0.5*z**3:.2e}"`],
+["硬い問題で安定（h·k = 10）",`k = 1000.0
+f = lambda t,y: -k*(y - np.cos(t)); J = lambda t,y: -k
+y, h = 0.0, 0.01
+for i in range(100):
+    y = backward_euler_step(f, J, i*h, y, h)
+assert np.isfinite(y) and abs(y - np.cos(1.0)) < 0.05, f"y(1) = {y}（cos 1 ≈ 0.540 付近のはず）"`]]},
+{lv:7,id:"leap",title:"リープフロッグ法",desc:`
+<p>重力 N 体や長時間の軌道計算の定番。<code>leapfrog(x, v, acc, dt, n)</code> を <b>kick-drift-kick</b> 形式で書き、n ステップ後の <code>(x, v)</code> を返そう。</p>
+<pre>v += a(x)·dt/2 → x += v·dt → v += a(x)·dt/2</pre>
+<p>シンプレクティックなのでエネルギーが長時間ずれず、時間反転すると元に戻る。テストではその性質を確かめる。x, v は配列でも動くように。</p>`,
+starter:`import numpy as np
+
+def leapfrog(x, v, acc, dt, n):
+    # x, v を書き換えないように注意
+    pass
+
+x, v = leapfrog(1.0, 0.0, lambda x: -x, 0.1, 10000)
+print(x, v, 0.5*(x*x + v*v))   # エネルギー ≈ 0.5
+`,
+hints:["ループ前に <code>x = np.array(x, dtype=float)</code> などでコピーを作ると、呼び出し側の配列を壊さない。","ループ内は 3 行: half kick、drift、half kick。<code>a = acc(x)</code> は drift の後に計算し直す。","<pre>x = np.array(x, dtype=float); v = np.array(v, dtype=float)\nfor _ in range(n):\n    v = v + 0.5*dt*acc(x)\n    x = x + dt*v\n    v = v + 0.5*dt*acc(x)\nreturn x, v</pre>"],
+solution:`import numpy as np
+
+def leapfrog(x, v, acc, dt, n):
+    x = np.array(x, dtype=float)
+    v = np.array(v, dtype=float)
+    for _ in range(n):
+        v = v + 0.5 * dt * acc(x)
+        x = x + dt * v
+        v = v + 0.5 * dt * acc(x)
+    return x, v
+`,
+tests:[
+["調和振動子 1万ステップでエネルギー保存",`x, v = leapfrog(1.0, 0.0, lambda x: -x, 0.1, 10000)
+E = 0.5*(x*x + v*v)
+assert abs(E - 0.5) < 5e-3, f"E = {float(E):.5f}（0.5 からずれすぎ。半キックになっているか確認）"`],
+["時間反転で元に戻る",`acc = lambda x: -x/(x*x+0.1)**1.5
+x1, v1 = leapfrog(1.0, 0.3, acc, 0.01, 1000)
+x2, v2 = leapfrog(x1, -v1, acc, 0.01, 1000)
+assert abs(x2 - 1.0) < 1e-8 and abs(v2 + 0.3) < 1e-8, f"戻り先 x={float(x2)}, v={float(-v2)}"`],
+["配列の形を保ち、入力を壊さない",`x0 = np.ones((2,3)); v0 = np.zeros((2,3))
+x, v = leapfrog(x0, v0, lambda x: -x, 0.1, 5)
+assert np.shape(x) == (2,3), f"形 {np.shape(x)}"
+assert np.all(x0 == 1) and np.all(v0 == 0), "入力配列が書き換わっている"`]]},
+{lv:7,id:"collapse",title:"自由落下収縮の時間",desc:`
+<p>最終ボス。一様球の自由落下時間は（cgs、G = 6.674×10⁻⁸）</p>
+<pre>t_ff(ρ) = sqrt(3π / (32 G ρ))</pre>
+<p>密度が dρ/dt = ρ / t_ff(ρ) で増えるとすると、dt = t_ff(ρ) d(ln ρ)。</p>
+<p><code>collapse_time(rho0, rho_end, n=1000)</code> を、<b>ln ρ を変数に n 分割して数値積分</b>し、ρ0 から rho_end までにかかる時間 [s] を返すように書こう。解析解は 2 t_ff(ρ0)(1 − √(ρ0/ρ_end))。テストはそれと照合する。</p>`,
+starter:`import numpy as np
+
+G = 6.674e-8
+
+def t_ff(rho):
+    return np.sqrt(3*np.pi / (32*G*rho))
+
+def collapse_time(rho0, rho_end, n=1000):
+    pass
+
+print(collapse_time(1e-20, 1e-10) / 3.156e7, "年")
+`,
+hints:["s = ln ρ とおけば、積分は ∫ t_ff(e^s) ds、区間は [ln ρ0, ln ρ_end]。","<code>s = np.linspace(np.log(rho0), np.log(rho_end), n+1)</code> で点を作り、<code>t_ff(np.exp(s))</code> を台形則で積分（Lv5 の trapezoid と同じ形）。","<pre>s = np.linspace(np.log(rho0), np.log(rho_end), n+1)\ny = t_ff(np.exp(s))\nh = s[1] - s[0]\nreturn h*(y.sum() - 0.5*(y[0] + y[-1]))</pre>"],
+solution:`import numpy as np
+
+G = 6.674e-8
+
+def t_ff(rho):
+    return np.sqrt(3*np.pi / (32*G*rho))
+
+def collapse_time(rho0, rho_end, n=1000):
+    s = np.linspace(np.log(rho0), np.log(rho_end), n + 1)
+    y = t_ff(np.exp(s))
+    h = s[1] - s[0]
+    return h * (y.sum() - 0.5 * (y[0] + y[-1]))
+`,
+tests:[
+["ρ: 1e-20 → 1e-10 が解析解と一致",`G_ = 6.674e-8
+tff = lambda r: np.sqrt(3*np.pi/(32*G_*r))
+ref = 2*tff(1e-20)*(1 - np.sqrt(1e-10))
+r = collapse_time(1e-20, 1e-10)
+assert abs(r/ref - 1) < 1e-4, f"結果 {r:.4e} s, 解析解 {ref:.4e} s"`],
+["ρ: 1e-18 → 1e-17（短い区間）",`G_ = 6.674e-8
+tff = lambda r: np.sqrt(3*np.pi/(32*G_*r))
+ref = 2*tff(1e-18)*(1 - np.sqrt(0.1))
+r = collapse_time(1e-18, 1e-17, n=200)
+assert abs(r/ref - 1) < 1e-4, f"結果 {r:.4e} s, 解析解 {ref:.4e} s"`],
+["単位は秒（オーダー確認）",`r = collapse_time(1e-20, 1e-10)
+assert 1e13 < r < 1e14, f"{r:.3e} s（ρ=1e-20 の t_ff は ~2e13 s）"`]]}
+];
+
+const EXTRA = {
+comp:{tools:[
+["range(start, stop, step)","start から stop の<b>手前まで</b>、step 刻みの整数を順に作る。<code>range(1, 10, 2)</code> → 1, 3, 5, 7, 9。stop は含まない。step を省くと 1 刻み、start も省くと 0 から。"],
+["リスト内包表記 [式 for 変数 in ...]","for で回しながら式の値を集めてリストを作る。<code>[k*k for k in range(4)]</code> → [0, 1, 4, 9]。後ろに <code>if 条件</code> を付けると絞り込める: <code>[k for k in range(10) if k%3==0]</code>。"],
+["return","関数の値を呼び出し元に返し、その場で関数を終える。return のない関数は None を返す。"]],
+explain:`<p><code>range(1, n, 2)</code> が「1 から始めて 2 ずつ、n の手前まで」＝ n 未満の奇数を順に出す。内包表記はその1つ1つ k について <code>k*k</code> を計算し、出てきた順にリストへ詰める。</p>
+<p>これは「空リストを作って for で append」と全く同じ動作を1つの式で書いたもの。n=1 なら range が空なので、何も詰まらず [] になる。</p>`},
+dict:{tools:[
+["辞書 dict {}","キー → 値 の対応表。<code>d[\"a\"] = 1</code> で追加または上書き、<code>d[\"a\"]</code> で取り出し。存在しないキーを <code>d[key]</code> で読むと KeyError。"],
+["d.get(key, default)","key があればその値、なければ default を返す（エラーにならない）。辞書は変更しない。"],
+["for c in 文字列","文字列は1文字ずつ取り出して回せる。<code>for c in \"abc\"</code> → 'a', 'b', 'c'。"]],
+explain:`<p>1文字ずつ見て、<code>counts.get(c, 0)</code> で「今までの個数（初めてなら 0）」を取り、+1 して同じキーに書き戻す。</p>
+<p>"banana" なら b→1, a→1, n→1, a→2, n→2, a→3 と更新されていく。<code>if c in counts:</code> で分岐しても同じことができるが、get を使うと1行で済む。標準ライブラリの <code>collections.Counter</code> はこれを内部でやってくれる道具。</p>`},
+compose:{tools:[
+["関数の中の関数（クロージャ）","def の中で def を書ける。内側の関数は外側の変数（ここでは f, g）を参照でき、外側の関数が終わった後もそれを覚えている。"],
+["lambda 引数: 式","名前のない1行関数。<code>lambda x: 2*x</code> は <code>def 名前(x): return 2*x</code> と同じ。式1つしか書けない。"],
+["関数は値","関数は変数に入れたり、引数で渡したり、return で返したりできる。<code>h = abs; h(-3)</code> → 3。"],
+["callable(x)","x が関数のように呼び出せるなら True。"]],
+explain:`<p><code>compose(f, g)</code> を呼ぶと、その場で新しい関数 h が作られて返される。h は作られたときの f と g を覚えている（クロージャ）。</p>
+<p><code>h(3)</code> を呼ぶと、まず <code>g(3)</code>＝6、次に <code>f(6)</code>＝7。数学の合成写像 f∘g そのもの。<code>compose(str, abs)(-5)</code> は abs → str の順なので "5"。</p>`},
+ke:{tools:[
+["np.array","NumPy の配列。+ − * / ** が<b>要素ごと</b>に計算される（リストの + は連結なので別物）。"],
+["v**2","全要素をそれぞれ二乗した、同じ形の配列。"],
+[".sum(axis=…)","足し合わせる。axis=1 は「各行の中で横に」足すので形 (N,3) → (N,)。axis=0 なら「縦に」で (3,)。axis なしなら全部足して数1つ。"],
+["形 (shape)","<code>a.shape</code> で確認できる配列の各軸の長さ。(N,3) は N 行 3 列。形の同じ配列同士の * は要素ごとの積。"]],
+explain:`<p><code>v**2</code>（形 (N,3)）で各成分の二乗、<code>.sum(axis=1)</code> で各粒子ごとに vx²+vy²+vz² ＝ |v|²（形 (N,)）。それに同じ形の m を要素ごとに掛けて ½ 倍。</p>
+<p>ループは消えたように見えるが、実際は NumPy の内部（C言語）で回っている。Python の for は1回ごとに型チェックなどの手間がかかるので、まとめて NumPy に渡すと数十〜数百倍速い。</p>`},
+dist:{tools:[
+["x[:, None, :]","None（= np.newaxis）の位置に長さ1の軸を足す。x が (N,3) なら x[:, None, :] は (N,1,3)、x[None, :, :] は (1,N,3)。"],
+["ブロードキャスト","形の違う配列同士の演算で、長さ1の軸が相手に合わせて引き伸ばされる規則。(N,1,3) − (1,N,3) → (N,N,3)。実際にコピーはせず、計算時にそう扱う。"],
+["axis=-1","最後の軸。負の数は後ろから数える。"],
+["np.sqrt","要素ごとの平方根。"]],
+explain:`<p><code>d = x[:, None, :] - x[None, :, :]</code> の成分 <code>d[i, j, :]</code> は <code>x[i] − x[j]</code>。全ペアの差ベクトルが一度に (N,N,3) の配列として得られる。最後の軸で二乗和を取って sqrt すれば距離行列。</p>
+<p>注意点：中間の配列は N²×3 個の数を持つので、N=10⁴ だと約 2.4 GB になる。大きな N 体計算ではブロック分けや木構造（Barnes–Hut）を使う。</p>`},
+floor:{tools:[
+["np.maximum(a, b)","要素ごとに大きい方を取った<b>新しい配列</b>を返す。b がスカラーならブロードキャストされる。<code>np.max(a)</code>（配列中の最大値1個）とは別物。"],
+["比較とブールインデックス","<code>rho &lt; floor</code> は True/False の配列。<code>rho[mask]</code> で True の要素だけ選べ、<code>rho[mask] = 値</code> でそこだけ書き換え（元の配列が変わる）。"],
+["ビューとコピー","スライス <code>a[1:3]</code> は元配列の「窓」（ビュー）で、書き換えると元も変わる。<code>.copy()</code> で独立した配列を作れる。関数に渡した配列も同じ実体を指している。"]],
+explain:`<p><code>np.maximum(rho, floor)</code> は各要素について max(ρ_i, floor) を計算して新しい配列に入れるので、元の rho には触らない。</p>
+<p>別解：<code>r = rho.copy(); r[r &lt; floor] = floor; return r</code>。copy を忘れて <code>rho[rho &lt; floor] = floor</code> とすると、呼び出し元の配列まで書き換わる。これはシミュレーションで「いつの間にか状態が壊れる」典型的なバグ。</p>`},
+newton:{tools:[
+["for _ in range(maxiter)","決まった回数だけ繰り返す。ループ変数を使わないときは _ と書くのが慣習。"],
+["raise 例外","エラーを発生させて処理を止める。<code>raise RuntimeError(\"説明\")</code>。呼び出し側は <code>try: … except RuntimeError: …</code> で受け止められる。"],
+["abs(x)","絶対値。"],
+["x -= dx","x = x − dx の省略形。"]],
+explain:`<p>点 x での接線 y = f(x) + f'(x)(X − x) が 0 になる X を次の近似にする：X = x − f(x)/f'(x)。解の近くでは誤差がおおよそ2乗ずつ小さくなる（2次収束）ので、有効桁が毎回ほぼ倍になる。</p>
+<p>更新量 |dx| が tol 未満になったら return で関数ごと抜ける。抜けないまま maxiter 回終わったら、ループの後ろの raise に到達する。x²+1=0 は実数解がないので、x はいつまでもさまよい、RuntimeError になる。</p>`},
+trap:{tools:[
+["np.linspace(a, b, num)","a から b まで（<b>両端を含む</b>）等間隔の num 個の点。n 等分なら点は n+1 個。range と違い終点を含む。"],
+["f(配列)","np.sin などは配列を渡すと各点の値の配列を返す。<code>lambda x: 3*x+1</code> も演算子だけなので配列で動く。"],
+["y[0], y[-1]","先頭と末尾。負の添字は後ろから数える。"],
+["(b - a) / n","Python 3 の / は常に小数の割り算。整数の切り捨ては //。"]],
+explain:`<p>台形則は各小区間を台形で近似して足す：h(½y₀ + y₁ + … + y_{n−1} + ½y_n)。これは「全部足して、両端の半分を引く」h(Σy − ½(y₀+y_n)) と同じなので、1行で書ける。</p>
+<p>誤差は −(b−a)h²f''/12 程度で h² に比例（2次精度）。だから n を2倍にすると誤差は約1/4。一次関数は f''=0 なので n=1 でも厳密になる。</p>`},
+euler:{tools:[
+["np.empty(n)","長さ n の配列を、中身を初期化せずに作る（速い）。全要素を必ず埋める場合に使う。0 で埋めたいなら np.zeros。"],
+["return t, y と t, y = …","複数の値をタプルとしてまとめて返し、受け取り側で分けて代入（アンパック）できる。"],
+["y[i+1] = …","配列の要素への代入。"]],
+explain:`<p>各ステップで、今の点での傾き f(t_i, y_i) を使って直線で h だけ進む：y_{i+1} = y_i + h f(t_i, y_i)。</p>
+<p>1ステップの誤差は O(h²) だが、それが n = 1/h 回積み重なるので全体の誤差は O(h)（1次精度）。だから n を2倍にすると誤差は半分。y' = −y なら y_{i+1} = (1−h)y_i になり、h=0.1 で10回進めると 0.9¹⁰ になる。</p>`},
+rk4:{tools:[
+["ダックタイピング","中で + と * しか使っていなければ、y が float でも NumPy 配列でもそのまま動く。型ではなく「何ができるか」で動くという Python の性質。"],
+["k1〜k4","区間内の異なる点で評価した傾き。ただの変数名。"]],
+explain:`<p>区間の始点（k1）、中点を2回（k2, k3）、終点（k4）で傾きを測り、1:2:2:1 の重みで平均した傾きで進む。f が t だけの関数ならこれはシンプソン則そのもの。</p>
+<p>この組み合わせは、真の解のテイラー展開と h⁴ の項まで一致するように作られている。だから1ステップの誤差は O(h⁵)、全体で O(h⁴)。h を半分にすると誤差は約1/16。1ステップあたり f を4回呼ぶが、精度の上がり方の方がずっと大きい。</p>`},
+lu:{tools:[
+["np.eye(n)","n×n の単位行列。"],
+["A.astype(float)","型を変えた新しい配列。整数行列のままだと、割り算した結果を代入したときに小数が切り捨てられてしまうので、それを防ぐ。"],
+["A[i, k] と U[i, k:]","2次元の添字。<code>U[i, k:]</code> は i 行目の k 列目以降（スライス＝ビュー）。<code>U[i, k:] -= …</code> は U そのものを直接書き換える。"],
+["np.tril / np.triu","行列の下三角／上三角部分だけを残したもの（テストで使用）。"]],
+explain:`<p>ガウスの消去法で、列 k ごとに対角要素 U[k,k]（ピボット）を使って、その下の行から「何倍か」を引いて 0 にする。その倍率 U[i,k]/U[k,k] を L[i,k] に記録していく。</p>
+<p>行う操作は「行 i から行 k の ℓ 倍を引く」の繰り返しで、L はその操作の逆をまとめたもの。だから最後に残った上三角 U に L を掛けると A に戻る（A = LU）。計算量は O(n³)。</p>
+<p>ピボットが 0 や非常に小さい値だと割り算で破綻する。実用では行の入れ替え（部分ピボット選択、PA = LU）を併用する。</p>`},
+lusolve:{tools:[
+["@","行列積・内積の演算子。<code>L[i, :i] @ z[:i]</code> は2つのベクトルの内積 Σ_j L[i,j] z[j]。i=0 のときは空同士なので 0。"],
+["range(n-1, -1, -1)","n−1 から 0 まで逆順（stop の −1 は含まないので 0 で止まる）。"],
+["L[i, :i]","i 行目の、i 列より左の部分。"]],
+explain:`<p>L は下三角なので、Lz = b の1行目は z₀ だけの式、2行目は z₀ と z₁ の式…となり、上から順に1つずつ決まる（前進代入）。Ux = z は逆に、最後の行から下→上へ決まる（後退代入）。どちらも O(n²)。</p>
+<p>分解（O(n³)）を一度しておけば、右辺 b を変えても O(n²) で何度でも解ける。ニュートン法でヤコビアンを使い回すときや、陰解法で同じ行列を何度も解くときに効く。</p>`},
+beuler:{tools:[
+["関数を引数に取る","f（右辺）と dfdy（その y 微分）を外から受け取るので、どんな方程式にも使い回せる。"],
+["break","ループを即座に抜ける。ここではその後の return z に進む。"]],
+explain:`<p>y_new は式の両辺に出てくる（陰的）ので、g(z) = z − y − h f(t+h, z) = 0 という方程式を、前に作ったニュートン法で解いている。g'(z) = 1 − h ∂f/∂y。初期推定は今の y。</p>
+<p>y' = −ky なら y_new = y/(1+hk) となり、h がどれだけ大きくても絶対値が 1 未満なので発散しない（A安定）。前進オイラーは y_new = (1−hk)y で、|1−hk| &lt; 1、つまり h &lt; 2/k = 0.002 でないと発散する。</p>
+<p>多変数版では dfdy がヤコビアン行列になり、g/g' の割り算が「ヤコビアン系を解く」（Lv6 の LU）に置き換わる。化学反応ネットワークの陰解法はまさにこの形。</p>`},
+leap:{tools:[
+["np.array(x, dtype=float)","x から新しい float 配列を作る（コピー）。スカラーを渡すと0次元配列になる。"],
+["v = v + … と v += … の違い","配列では、<code>+=</code> は元の配列を直接書き換える（in-place）。<code>v = v + …</code> は新しい配列を作って名前を付け替える。入力を壊さないためにはコピーするか後者を使う。"],
+["acc（関数）","位置を受け取って加速度を返す関数。重力でもばねでも差し替えられる。"]],
+explain:`<p>KDK は「速度を半ステップ分だけ蹴る → その速度で位置を1ステップ流す → 新しい位置の加速度で再び半ステップ蹴る」。手順が前後対称なので、時間を反転して（v → −v）同じことをすると、丸め誤差の範囲で元に戻る。</p>
+<p>この方法はシンプレクティック（位相空間の体積を保つ）で、本物とわずかに違う「修正されたハミルトニアン」を厳密に保存する。そのためエネルギー誤差は O(dt²) の幅で振動するだけで、増え続けない。RK4 は1ステップは精確でも、長時間ではエネルギーが少しずつずれていく。</p>`},
+collapse:{tools:[
+["np.log / np.exp","自然対数と指数関数。要素ごとに計算する。"],
+["グローバル変数","関数の外で定義した G は、関数の中から読める（書き換えるには global 宣言が必要）。"],
+["変数変換して積分","積分変数を ln ρ に変えると、点が「桁」に対して等間隔になる。"]],
+explain:`<p>dρ/dt = ρ/t_ff を逆向きに見ると dt = t_ff dρ/ρ = t_ff d(ln ρ)。だから s = ln ρ を変数にして ∫ t_ff(eˢ) ds を数値積分すればよい。</p>
+<p>ρ が10桁変わるので、ρ そのものを等間隔に刻むと、最初の1桁にほとんど点が入らない。ln ρ で刻めば各桁に均等に点が入る。被積分関数は e^{−s/2} に比例する滑らかな関数なので、台形則でも 10⁻⁵ 程度の精度が出る。</p>
+<p>なお、これは「密度が自分の t_ff で e 倍になる」という簡略モデル。厳密な一様球の自由落下とは違い、全体の時間は 2t_ff(ρ₀) に近づく。</p>`}
+};
+
+const LV = {1:"Lv1 はじめの一歩",2:"Lv2 Python の道具",3:"Lv3 NumPy 入門",4:"Lv4 NumPy 実践",5:"Lv5 数値解析",6:"Lv6 線形代数",7:"Lv7 ボス"};
+
+// ---------- state ----------
+let S = {cur:0, p:{}};
+const KEY = "pyquest-v1";
+const OLD_ORDER = ["comp","dict","compose","ke","dist","floor","newton","trap","euler","rk4","lu","lusolve","beuler","leap","collapse"];
+try {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  if (s && s.p){
+    S = s;
+    const id = s.cid || (typeof s.cur === "number" ? OLD_ORDER[s.cur] : null);
+    const i = Q.findIndex(q => q.id === id);
+    S.cur = i >= 0 ? i : 0;
+  }
+} catch(e) {}
+const save = () => { try { S.cid = Q[S.cur].id; localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
+const P = q => (S.p[q.id] ||= {hints:0, sol:false, done:false, stars:0, code:null});
+const extraOf = q => (q.tools ? q : EXTRA[q.id]) || {tools:[], explain:""};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const starStr = n => "★".repeat(n) + "☆".repeat(3-n);
+
+function renderMap(){
+  const lvs = [...new Set(Q.map(q => q.lv))];
+  $("map").innerHTML = lvs.map(lv => {
+    const items = Q.map((q,i) => ({q,i})).filter(o => o.q.lv === lv);
+    const cleared = items.filter(({q}) => S.p[q.id] && S.p[q.id].done).length;
+    return `<div class="lv"><h3>${LV[lv]}　${cleared}/${items.length}</h3><div class="nodes">` +
+      items.map(({q,i}) => {
+        const p = S.p[q.id] || {};
+        const cls = ["node", p.done && p.stars>0 ? "done" : (p.done || p.sol) ? "helped" : "", i===S.cur ? "cur" : ""].join(" ");
+        return `<button class="${cls}" data-i="${i}" aria-label="${i+1}. ${esc(q.title)}" title="${esc(q.title)}">${i+1}</button>`;
+      }).join("") + `</div></div>`;
+  }).join("");
+  let c = 0, st = 0;
+  for (const q of Q){ const p = S.p[q.id]; if (p && p.done){ c++; st += p.stars; } }
+  $("sClear").textContent = c + "/" + Q.length;
+  $("sStar").textContent = st;
+  const cur = $("map").querySelector(".node.cur");
+  if (cur) cur.scrollIntoView({block:"nearest", inline:"nearest"});
+}
+
+function renderSol(){
+  const q = Q[S.cur], p = P(q), ex = extraOf(q);
+  if (p.sol || p.done){
+    $("sol").hidden = false;
+    $("sol").innerHTML = `<h4 style="margin:12px 0 0">${p.done && !p.sol ? "模範解答（クリア済みなので★は減らない）" : "解答例"}</h4><pre class="hlpre">${highlight(q.solution)}</pre><h4 style="margin:12px 0 0">仕組み</h4><div class="how">${ex.explain}</div><button class="b" id="applySol" style="margin-top:10px">エディタに貼る</button>`;
+    $("applySol").onclick = () => { setCode(q.solution); p.code = q.solution; save(); };
+  } else { $("sol").hidden = true; $("sol").innerHTML = ""; }
+}
+function renderQuest(){
+  const q = Q[S.cur], p = P(q);
+  $("qTag").textContent = `${LV[q.lv]} ・ 問題 ${S.cur+1}/${Q.length}`;
+  $("qTitle").textContent = q.title;
+  $("qDesc").innerHTML = q.desc;
+  const ex = extraOf(q);
+  $("toolList").innerHTML = ex.tools.map(([n, d]) => `<dt><code>${esc(n)}</code></dt><dd>${d}</dd>`).join("");
+  $("qTools").open = false;
+  const potential = Math.max(0, 3 - p.hints) * (p.sol ? 0 : 1);
+  $("qStars").textContent = p.done ? starStr(p.stars) : starStr(potential);
+  $("qStarNote").textContent = p.done ? "クリア済み" : (p.sol ? "解答を見たので★なし" : "ヒントを使うほど★が減る");
+  $("hintList").innerHTML = q.hints.slice(0, p.hints).map((h,i) => `<div class="hint"><b>ヒント${i+1}</b>　${h}</div>`).join("");
+  const left = q.hints.length - p.hints;
+  $("hintBtn").textContent = left > 0 ? `ヒント${p.hints+1}を見る（残り${left}）` : "ヒントは全部出た";
+  $("hintBtn").disabled = left <= 0;
+  $("solBtn").hidden = left > 0;
+  $("prevBtn").disabled = S.cur === 0;
+  $("nextQBtn").disabled = S.cur === Q.length - 1;
+  renderSol();
+  setCode(p.code ?? q.starter);
+  $("out").innerHTML = `<h4>結果</h4><div class="status">「判定する」でテストを実行。「実行だけ」は print の確認用。</div>`;
+  renderMap();
+}
+function go2(i){ S.cur = i; save(); renderQuest(); }
+
+$("map").addEventListener("click", e => {
+  const b = e.target.closest(".node"); if (!b) return;
+  go2(+b.dataset.i);
+  window.scrollTo({top: $("map").offsetTop + $("map").offsetHeight, behavior:"smooth"});
+});
+$("prevBtn").onclick = () => { if (S.cur > 0) go2(S.cur - 1); };
+$("nextQBtn").onclick = () => { if (S.cur < Q.length - 1) go2(S.cur + 1); };
+$("hintBtn").onclick = () => { const p = P(Q[S.cur]); p.hints = Math.min(p.hints+1, Q[S.cur].hints.length); save(); renderQuest(); };
+$("solBtn").onclick = () => { P(Q[S.cur]).sol = true; save(); renderQuest(); };
+$("resetBtn").onclick = () => { const q = Q[S.cur]; setCode(q.starter); P(q).code = null; save(); };
+
+// ---------- syntax highlight ----------
+const KW = new Set("if elif else for while return import from as try except finally raise break continue pass in not and or is with yield lambda del global nonlocal assert async await".split(" "));
+const KD = new Set("def class True False None self".split(" "));
+const BI = new Set("print len range abs sum min max sorted enumerate zip map filter any all round isinstance callable open input iter next reversed repr divmod pow hash id".split(" "));
+const TY = new Set("int float str list dict tuple set bool object type Exception ValueError TypeError RuntimeError ZeroDivisionError KeyError IndexError AssertionError NameError TimeoutError np numpy math".split(" "));
+const TOK = /(#[^\n]*)|((?:[rRbBfFuU]{1,2})?(?:"""[\s\S]*?(?:"""|$(?![\s\S]))|'''[\s\S]*?(?:'''|$(?![\s\S]))|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?))|((?:\b\d[\d_]*(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?j?)|([A-Za-z_]\w*)|(\s+)|([\s\S])/g;
+function highlight(src){
+  let out = "", m, prev = "";
+  TOK.lastIndex = 0;
+  while ((m = TOK.exec(src))){
+    const t = m[0];
+    if (m[1]) out += `<span class="tc">${esc(t)}</span>`;
+    else if (m[2]) out += `<span class="ts">${esc(t)}</span>`;
+    else if (m[3]) out += `<span class="tn">${esc(t)}</span>`;
+    else if (m[4]){
+      let c = "tv";
+      if (KW.has(t)) c = "tk";
+      else if (KD.has(t)) c = "td";
+      else if (prev === "def") c = "tf";
+      else if (prev === "class" || TY.has(t)) c = "tt";
+      else if (BI.has(t) || /^\s*\(/.test(src.slice(TOK.lastIndex, TOK.lastIndex + 8))) c = "tf";
+      out += `<span class="${c}">${t}</span>`;
+    }
+    else out += m[5] ? t : `<span class="to">${esc(t)}</span>`;
+    if (!m[5]) prev = t;
+  }
+  return out;
+}
+
+// ---------- editor ----------
+const ta = $("code"), hl = $("hl");
+let saveT;
+function refresh(){
+  hl.innerHTML = highlight(ta.value) + "\n ";
+  ta.style.height = "auto";
+  ta.style.height = Math.max(340, ta.scrollHeight + 2) + "px";
+  hl.scrollLeft = ta.scrollLeft;
+}
+function setCode(v){ ta.value = v; refresh(); }
+ta.addEventListener("input", () => { refresh(); clearTimeout(saveT); saveT = setTimeout(() => { P(Q[S.cur]).code = ta.value; save(); }, 400); });
+ta.addEventListener("scroll", () => { hl.scrollLeft = ta.scrollLeft; hl.scrollTop = ta.scrollTop; });
+
+let internal = false;
+// 取り消し(Ctrl+Z)が効くよう、できるだけ execCommand で挿入する
+function ins(text, back = 0){
+  internal = true;
+  let ok = false;
+  try { ok = document.execCommand("insertText", false, text); } catch(e) {}
+  if (!ok) ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, "end");
+  internal = false;
+  if (back){ const p = ta.selectionEnd - back; ta.setSelectionRange(p, p); }
+  ta.dispatchEvent(new Event("input"));
+}
+function delRange(a, b){
+  ta.setSelectionRange(a, b);
+  internal = true;
+  let ok = false;
+  try { ok = document.execCommand("delete"); } catch(e) {}
+  if (!ok) ta.setRangeText("", a, b, "end");
+  internal = false;
+  ta.dispatchEvent(new Event("input"));
+}
+const PAIRS = {"(":")","[":"]","{":"}",'"':'"',"'":"'"};
+const CLOSE = new Set([")","]","}",'"',"'"]);
+const SMART = {"“":'"',"”":'"',"‘":"'","’":"'"};
+function newline(){
+  const s = ta.selectionStart, v = ta.value;
+  const line = v.slice(v.lastIndexOf("\n", s - 1) + 1, s);
+  const ind = line.match(/^ */)[0];
+  const prev = v[s - 1] || "", next = v[s] || "";
+  if (PAIRS[prev] && PAIRS[prev] === next && "([{".includes(prev)){
+    ins("\n" + ind + "    " + "\n" + ind, ind.length + 1);
+  } else {
+    ins("\n" + ind + (/:\s*$/.test(line) || "([{".includes(prev) && prev ? "    " : ""));
+  }
+}
+ta.addEventListener("beforeinput", e => {
+  if (internal || e.isComposing) return;
+  const s = ta.selectionStart, en = ta.selectionEnd, v = ta.value;
+  const prev = v[s - 1] || "", next = v[en] || "";
+  if (e.inputType === "insertText" && e.data && e.data.length === 1){
+    const c = SMART[e.data] || e.data;
+    const quote = c === '"' || c === "'";
+    if (CLOSE.has(c) && s === en && next === c && (!quote || prev !== "\\")){ e.preventDefault(); ta.setSelectionRange(s + 1, s + 1); return; }
+    if (PAIRS[c]){
+      if (s !== en){ e.preventDefault(); ins(c + v.slice(s, en) + PAIRS[c]); return; }
+      const prefix = /[rbfuRBFU]/.test(prev) && !/\w/.test(v[s - 2] || "");
+      if (quote && ((/\w/.test(prev) && !prefix) || /\w/.test(next))) { if (c !== e.data){ e.preventDefault(); ins(c); } return; }
+      if (!quote && /\w/.test(next)) return;
+      e.preventDefault(); ins(c + PAIRS[c], 1); return;
+    }
+    if (c !== e.data){ e.preventDefault(); ins(c); }
+    return;
+  }
+  if (e.inputType === "insertLineBreak" || e.inputType === "insertParagraph"){ e.preventDefault(); newline(); return; }
+  if (e.inputType === "deleteContentBackward" && s === en && s > 0){
+    if (PAIRS[prev] && PAIRS[prev] === next){ e.preventDefault(); delRange(s - 1, s + 1); return; }
+    const line = v.slice(v.lastIndexOf("\n", s - 1) + 1, s);
+    if (line.length >= 4 && /^ +$/.test(line)){ e.preventDefault(); delRange(s - (line.length % 4 || 4), s); return; }
+  }
+});
+ta.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter"){ e.preventDefault(); judge(); }
+  else if (e.key === "Tab" && !e.shiftKey){ e.preventDefault(); ins("    "); }
+  else if (e.key === "Tab" && e.shiftKey){
+    e.preventDefault();
+    const s = ta.selectionStart, v = ta.value, ls = v.lastIndexOf("\n", s - 1) + 1;
+    const n = (v.slice(ls).match(/^ {1,4}/) || [""])[0].length;
+    if (n) delRange(ls, ls + n);
+  }
+});
+const KEYS = [["Tab","    ",0],["(","()",1],[")",")",0],["[","[]",1],["]","]",0],[":",":",0],["=","=",0],["*","*",0],["+","+",0],["-","-",0],["_","_",0],['"','""',1],["#","# ",0],["np.","np.",0]];
+$("keys").innerHTML = KEYS.map(([l],i) => `<button type="button" data-k="${i}" aria-label="${esc(l)} を入力">${esc(l)}</button>`).join("");
+$("keys").addEventListener("mousedown", e => e.preventDefault());
+$("keys").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const [, t, back] = KEYS[+b.dataset.k];
+  ta.focus();
+  const s = ta.selectionStart;
+  if (t.length === 1 && CLOSE.has(t) && ta.value[s] === t){ ta.setSelectionRange(s + 1, s + 1); return; }
+  ins(t, back);
+});
+
+// ---------- python runtime ----------
+const PYV = "0.26.4";
+const PYBASE = `https://cdn.jsdelivr.net/pyodide/v${PYV}/full/`;  // Pyodide は jsDelivr から読み込む
+const HARNESS = `
+import sys, io, traceback, json, math, time
+try:
+    import numpy
+except Exception:
+    numpy = None
+_dl = [0.0]; _cnt = [0]
+def _lt(frame, event, arg):
+    _cnt[0] += 1
+    if (_cnt[0] & 1023) == 0 and time.time() > _dl[0]:
+        raise TimeoutError("10秒以内に終わらなかった。無限ループか重すぎる処理がないか確認しよう")
+    return _lt
+def _tr(frame, event, arg):
+    if frame.f_code.co_filename == "<あなたのコード>":
+        return _lt
+    return None
+def _fmt(e, src):
+    lines = src.splitlines()
+    out = []
+    for f in traceback.extract_tb(e.__traceback__):
+        if f.filename == "<あなたのコード>" and 0 < f.lineno <= len(lines):
+            out.append(f"  {f.lineno}行目: {lines[f.lineno-1].strip()}")
+    return "\\n".join(out + [f"{type(e).__name__}: {e}"])
+def _run(src, tests_json):
+    tests = json.loads(tests_json)
+    buf = io.StringIO(); old = sys.stdout; sys.stdout = buf
+    ns = {"__name__": "__main__"}
+    err = None; res = []
+    _dl[0] = time.time() + 10; _cnt[0] = 0
+    sys.settrace(_tr)
+    try:
+        try:
+            exec(compile(src, "<あなたのコード>", "exec"), ns)
+        except SyntaxError as e:
+            err = f"{e.lineno}行目: 文法エラー ({e.msg})"
+        except Exception as e:
+            err = _fmt(e, src)
+        if err is None:
+            for name, code in tests:
+                tns = dict(ns); tns.update(np=numpy, math=math, _src=src)
+                try:
+                    exec(compile(code, "<test>", "exec"), tns)
+                    res.append([name, True, ""])
+                except AssertionError as e:
+                    res.append([name, False, str(e) or "期待した結果と違う"])
+                except NameError as e:
+                    res.append([name, False, f"{e}（関数名のつづりを確認）"])
+                except Exception as e:
+                    res.append([name, False, _fmt(e, src)])
+    finally:
+        sys.settrace(None)
+        sys.stdout = old
+    return json.dumps({"stdout": buf.getvalue()[:20000], "error": err, "results": res})
+`;
+
+let py = null, isReady = false;
+const T0 = Date.now(), TOTAL = 25.7e6, MB = n => (n/1e6).toFixed(1);
+const DL = {bytes:0, last:Date.now(), hist:[], asmJs:false};
+const logs = [];
+function log(m){ logs.push(`[${((Date.now()-T0)/1000).toFixed(1)}s] ${m}`); $("ldLog").textContent = logs.join("\n"); }
+const STG = [["loader","ローダー (pyodide.js)"],["core","Python 本体のダウンロード"],["init","Python の起動"],["numpy","NumPy の読み込み"],["harness","判定プログラムの準備"]];
+const st = {};
+function stage(id, state){ const o = st[id] ||= {}; if (state === "act") o.t0 = Date.now(); if (state !== "act") o.t1 = Date.now(); o.s = state; log(`${STG.find(x=>x[0]===id)[1]}: ${({act:"開始",done:"完了",fail:"失敗"})[state]}`); drawLoader(); }
+function setStatus(ready, msg){ isReady = ready; $("dot").className = "dot" + (ready ? " ready" : ""); $("status").lastChild.textContent = msg; $("judgeBtn").disabled = $("runBtn").disabled = !ready; }
+
+// .zip / .whl はそのまま配信できないので base64 テキストで同梱し、ここで元に戻す
+const B64 = [];  // CDN 配信では base64 同梱は不要
+async function fetchB64(name){
+  let r;
+  try { r = await ofetch(PYBASE + name + ".b64.txt"); } catch(e){ log(`取得失敗: ${name} (${e.message||e})`); throw e; }
+  if (!r.ok){ log(`取得エラー: ${name} HTTP ${r.status}`); throw new Error(`HTTP ${r.status}`); }
+  const reader = r.body.getReader(), parts = [];
+  let n = 0;
+  for (;;){
+    const {done, value} = await reader.read();
+    if (done) break;
+    parts.push(value); n += value.byteLength; DL.bytes += value.byteLength; DL.last = Date.now();
+  }
+  const all = new Uint8Array(n); let o = 0;
+  for (const p of parts){ all.set(p, o); o += p.byteLength; }
+  const bin = atob(new TextDecoder().decode(all).trim());
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  log(`取得完了: ${name}`);
+  return new Response(out, {status:200, headers:{"Content-Type":"application/octet-stream"}});
+}
+// ダウンロード量を数えるため、pyodide のファイル取得だけ横で計測する
+const ofetch = window.fetch.bind(window);
+window.fetch = async (input, init) => {
+  const url = typeof input === "string" ? input : (input && input.url) || String(input);
+  if (!url.includes("/pyodide/")) return ofetch(input, init);
+  const name = url.split("/").pop().split("?")[0];
+  log(`取得開始: ${name}`);
+  if (B64.includes(name)) return fetchB64(name);
+  let r;
+  try { r = await ofetch(input, init); } catch(e){ log(`取得失敗: ${name} (${e.message||e})`); throw e; }
+  if (!r.ok) log(`取得エラー: ${name} HTTP ${r.status}`);
+  if (!r.body) return r;
+  const reader = r.body.getReader();
+  const stream = new ReadableStream({
+    async pull(c){
+      try {
+        const {done, value} = await reader.read();
+        if (done){ log(`取得完了: ${name}`); c.close(); return; }
+        DL.bytes += value.byteLength; DL.last = Date.now(); c.enqueue(value);
+      } catch(e){ log(`受信中断: ${name} (${e.message||e})`); c.error(e); }
+    },
+    cancel(x){ reader.cancel(x); }
+  });
+  const h = new Headers(r.headers);
+  if (name.endsWith(".wasm")) h.set("Content-Type", "application/wasm");
+  return new Response(stream, {status:r.status, statusText:r.statusText, headers:h});
+};
+try {
+  new PerformanceObserver(l => { for (const e of l.getEntries()) if (/pyodide\.asm\.js/.test(e.name) && !DL.asmJs){ DL.asmJs = true; DL.bytes += e.decodedBodySize || 1.23e6; DL.last = Date.now(); log("取得完了: pyodide.asm.js"); } }).observe({type:"resource", buffered:true});
+} catch(e){}
+document.addEventListener("securitypolicyviolation", e => { log(`ブラウザがブロック: ${e.violatedDirective} → ${e.blockedURI}`); showWarn("ブラウザのセキュリティ設定で読み込みがブロックされた（詳細ログ参照）"); });
+window.addEventListener("error", e => log(`エラー: ${e.message}`));
+window.addEventListener("unhandledrejection", e => log(`未処理エラー: ${e.reason && e.reason.message || e.reason}`));
+
+function showWarn(msg){
+  $("ldWarn").innerHTML = `<div class="warn">${esc(msg)}<div class="row" style="margin-top:8px"><button class="b pri" id="retryBtn">再読み込み</button><button class="b" id="copyLog">ログをコピー</button></div></div>`;
+  $("retryBtn").onclick = () => location.reload();
+  $("copyLog").onclick = () => navigator.clipboard.writeText(logs.join("\n")).then(() => $("copyLog").textContent = "コピーした", () => $("copyLog").textContent = "コピー不可：詳細ログを長押しで選択して");
+}
+function drawLoader(){
+  if (isReady) return;
+  const now = Date.now();
+  DL.hist.push([now, DL.bytes]); while (DL.hist.length && now - DL.hist[0][0] > 4000) DL.hist.shift();
+  const [t0, b0] = DL.hist[0], rate = now > t0 ? (DL.bytes - b0) / ((now - t0)/1000) : 0;
+  const frac = Math.min(1, DL.bytes / TOTAL);
+  const cpu = (st.init && st.init.s === "act") || (st.harness && st.harness.s === "act");
+  const bar = $("ldBar");
+  bar.firstChild.style.width = (cpu ? Math.max(frac, .8) : frac) * 100 + "%";
+  bar.classList.toggle("busy", cpu || rate === 0);
+  $("ldBytes").innerHTML = `ダウンロード <b>${MB(DL.bytes)}</b> / 約${MB(TOTAL)} MB`;
+  $("ldRate").innerHTML = rate > 0 ? `速度 <b>${MB(rate)} MB/s</b>` : "";
+  const remain = Math.max(0, TOTAL - DL.bytes);
+  $("ldEta").innerHTML = cpu ? "起動処理中（端末の計算待ち・数秒〜20秒）"
+    : rate > 2e4 ? `残り約 <b>${Math.ceil(remain / rate + 3)}秒</b>` : "残り時間を計測中…";
+  $("ldStg").innerHTML = STG.map(([id, label]) => {
+    const o = st[id] || {};
+    const sec = o.t0 ? Math.round(((o.t1 && o.s !== "act" ? o.t1 : now) - o.t0)/1000) + "秒" : "";
+    const mark = o.s === "done" ? "済" : o.s === "act" ? "…" : o.s === "fail" ? "×" : "・";
+    return `<li class="${o.s||""}"><span>${mark} ${label}</span><span>${sec}</span></li>`;
+  }).join("");
+  const stalled = !cpu && now - DL.last > 20000 && st.loader;
+  if (stalled && !$("ldWarn").innerHTML) showWarn(`${Math.round((now - DL.last)/1000)}秒以上ダウンロードが進んでいない。通信が止まっているか、ブロックされている可能性がある。`);
+}
+const ticker = setInterval(() => { if (isReady) clearInterval(ticker); else drawLoader(); }, 500);
+
+function loadFail(id, e){
+  stage(id, "fail"); log(`失敗内容: ${e && e.message || e}`);
+  setStatus(false, "読み込みに失敗");
+  showWarn(`${STG.find(x=>x[0]===id)[1]}で失敗: ${e && e.message || e}`);
+}
+function boot(){
+  setStatus(false, "Python を準備中…");
+  stage("loader", "act");
+  const s = document.createElement("script");
+  s.src = PYBASE + "pyodide.js";
+  s.onerror = () => loadFail("loader", "pyodide.js を取得できなかった");
+  s.onload = async () => {
+    stage("loader", "done"); stage("core", "act");
+    // wasm の取得が終わったら「起動」段階へ
+    const watch = setInterval(() => { if (logs.some(l => l.includes("取得完了: python_stdlib.zip")) && logs.some(l => l.includes("取得完了: pyodide.asm.wasm"))){ clearInterval(watch); if (st.core.s === "act"){ stage("core","done"); stage("init","act"); } } }, 300);
+    try {
+      py = await loadPyodide({indexURL: PYBASE});
+    } catch(e){ clearInterval(watch); return loadFail(st.init && st.init.s === "act" ? "init" : "core", e); }
+    clearInterval(watch);
+    if (st.core.s === "act") stage("core", "done");
+    if (!st.init) stage("init", "act");
+    stage("init", "done");
+    let npOk = true;
+    stage("numpy", "act");
+    try { await py.loadPackage("numpy", {messageCallback: m => log(m), errorCallback: m => log("NumPy: " + m)}); npOk = py.runPython("import importlib.util\nimportlib.util.find_spec('numpy') is not None"); }
+    catch(e){ npOk = false; log(`NumPy 失敗: ${e.message||e}`); }
+    stage("numpy", npOk ? "done" : "fail");
+    stage("harness", "act");
+    await new Promise(r => setTimeout(r, 30));
+    try { py.runPython(HARNESS); } catch(e){ return loadFail("harness", e); }
+    stage("harness", "done");
+    log(`準備完了（合計 ${((Date.now()-T0)/1000).toFixed(1)}秒、${MB(DL.bytes)} MB）`);
+    setStatus(true, npOk ? "Python 準備完了（NumPy あり）" : "Python 準備完了（NumPy なし：Lv1・2のみ可）");
+    $("ld").hidden = true;
+  };
+  document.head.appendChild(s);
+}
+function execPy(src, tests){
+  return new Promise(res => setTimeout(() => {
+    let f;
+    try { f = py.globals.get("_run"); res(JSON.parse(f(src, JSON.stringify(tests)))); }
+    catch(e){ res({stdout:"", error:String(e && e.message || e), results:[]}); }
+    finally { if (f) f.destroy(); }
+  }, 30));
+}
+
+async function go(withTests){
+  const q = Q[S.cur], p = P(q), src = ta.value;
+  p.code = src; save();
+  $("judgeBtn").disabled = $("runBtn").disabled = true;
+  $("out").innerHTML = `<h4>結果</h4><div class="status">実行中…</div>`;
+  const r = await execPy(src, withTests ? q.tests : []);
+  $("judgeBtn").disabled = $("runBtn").disabled = !isReady;
+  let html = "";
+  const allOk = withTests && !r.error && r.results.length && r.results.every(x => x[1]);
+  if (allOk){
+    const stars = p.sol ? 0 : Math.max(1, 3 - p.hints);
+    const first = !p.done;
+    p.done = true; p.stars = Math.max(p.stars, stars); save();
+    const nxt = S.cur + 1 < Q.length;
+    html += `<div class="banner"><span>クリア！ ${stars ? starStr(stars) : "（解答参照）"}${first ? "" : "　再挑戦も成功"}</span>${nxt ? `<button class="b pri" id="nextBtn">次の問題へ</button>` : ""}</div>`;
+  }
+  if (r.error) html += `<h4>エラー</h4><div class="err">${esc(r.error)}</div><p class="status">エラーの行を確認しよう。わからなければ左のヒントへ。</p>`;
+  if (withTests && r.results.length){
+    const n = r.results.filter(x => x[1]).length;
+    html += `<h4>テスト ${n}/${r.results.length}</h4>` + r.results.map(([name, ok, msg]) =>
+      `<div class="res ${ok?"ok":"ng"}"><span class="m">${ok?"○":"×"}</span><div>${esc(name)}${msg?`<pre>${esc(msg)}</pre>`:""}</div></div>`).join("");
+    if (!allOk && !r.error) html += `<p class="status">${p.hints < q.hints.length ? "詰まったらヒントを1つ開けてみよう。" : "全ヒントを見ても通らなければ「解答を見る」で確認できる。"}</p>`;
+  }
+  if (r.stdout) html += `<h4 style="margin-top:12px">出力</h4><pre class="stdout">${esc(r.stdout)}</pre>`;
+  if (!withTests && !r.error && !r.stdout) html += `<div class="status">（出力なし）</div>`;
+  $("out").innerHTML = `<h4>結果</h4>` + html;
+  if ($("nextBtn")) $("nextBtn").onclick = () => { go2(S.cur + 1); window.scrollTo({top:0, behavior:"smooth"}); };
+  renderMap();
+  if (allOk) renderQuestStarsOnly();
+}
+function renderQuestStarsOnly(){ const p = P(Q[S.cur]); $("qStars").textContent = starStr(p.stars); $("qStarNote").textContent = "クリア済み・模範解答と仕組みはヒント欄の下に表示"; renderSol(); }
+const judge = () => { if (!$("judgeBtn").disabled) go(true); };
+$("judgeBtn").onclick = judge;
+$("runBtn").onclick = () => go(false);
+
+renderQuest();
+boot();
+}
+</script>
+</body>
+</html>
